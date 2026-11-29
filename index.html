@@ -2,7 +2,8 @@
 <!--
 === QUY TẮC GIAO DIỆN — ĐỌC TRƯỚC KHI SỬA, KHÔNG ĐƯỢC LÀM MẤT ===
 1. "Có thao tác thì mới hiện nút": chỉ hiện nút/menu khi việc đó áp dụng được.
-   - Cắt / Chép / Xóa: chỉ khi vùng chọn có dữ liệu.
+   - Cắt / Chép / Thêm sang: chỉ khi vùng chọn có dữ liệu. Xóa: khi có dữ liệu HOẶC đang chọn nguyên dòng (dòng trống cũng phải xóa được).
+     Dòng trống: bấm Xóa là xóa NGAY, KHÔNG hỏi gì thêm (người dùng chọn xóa là có lý do; lỡ tay thì Hoàn tác). Đừng tự thêm hộp hỏi.
    - Dán: chỉ khi có gì để dán (clipboard trong app, HOẶC clipboard ngoài app đọc được bằng navigator.clipboard.readText).
      Nếu trình duyệt chặn đọc clipboard (không biết có gì) thì vẫn hiện Dán, bấm vào sẽ mở ô dán tay (pasteBox).
    - "Tra N mã": chỉ khi vùng chọn có dòng lỗi (row.err) kèm nút Tra web. "Điền N mã": chỉ khi đã có kết quả tra (WQ.res) cho dòng lỗi trong vùng chọn.
@@ -41,7 +42,16 @@
    - #main dùng chung: mỗi tab nhớ cuộn riêng (POS, MT = tab đang vẽ). Đổi tab / vẽ lại / mở lại app KHÔNG được tự kéo về đầu.
    - Chỉ về đầu khi người dùng đổi ô tìm / bộ lọc (list(1)). Sheet3 neo theo mã đang thấy, không chỉ theo số pixel.
    - Mã đang tick (lưu theo khóa ek, không theo id), ô tìm, bộ lọc, ô kính lúp, Kiểm bảng: còn nguyên khi qua tab khác và khi mở lại app. Nạp dữ liệu mới (parse) phải dò lại mã đã tick.
-14. PHIÊN (như Excel): Tự động lưu mặc định BẬT; đổi phiên khi còn thay đổi chưa lưu phải hỏi Lưu / Không lưu / Hủy; ghi lỗi thì không được chuyển; trùng tên phải hỏi mới thay.
+14. PHIÊN (như Excel): Tự động lưu mặc định BẬT;
+   - Lưu thành (người dùng đã chốt, KHÁC Excel): dù Tự động lưu BẬT hay TẮT, thay đổi vào phiên mới, phiên cũ TRỞ VỀ MỐC = lúc mở phiên hoặc lần tự bấm Lưu gần nhất. Tắt app mở lại không làm đổi mốc. Lưu bản mới thất bại thì KHÔNG được trả phiên cũ. Kết quả không phụ thuộc bấm nhanh hay chậm.
+   - Chuyển sang phiên khác / phiên mới (không phải Lưu thành): Tự động lưu bật thì phiên đang mở giữ các thay đổi.
+   - Không hiện ô "Tự lưu"/"Đã lưu" cho đỡ chiếm chỗ; chỉ hiện "● Lưu" khi thật sự có thay đổi chưa lưu.
+   - Dữ liệu ghi vào phiên phải chụp ngay lúc gọi (sesRec), không chụp sau await, kẻo ghi nhầm bảng của phiên khác.
+   đổi phiên khi còn thay đổi chưa lưu phải hỏi Lưu / Không lưu / Hủy; ghi lỗi thì không được chuyển; trùng tên phải hỏi mới thay.
+15. GỢI Ý & KÉO CHỌN
+   - Thứ tự gợi ý: tăng → giảm → tên liên quan → dòng giá khác của mã vừa nhập. Mã nhiều dòng giá: mỗi dòng 1 gợi ý (viền cam, giá, ngày, 1/2), chạm dòng nào là lấy đúng dòng đó, không hỏi lại.
+   - Gõ tay mã nhiều giá rồi Enter thì app vẫn phải hỏi.
+   - Tự cuộn khi kéo ra mép tính theo thời gian (edgeScroll), không theo khung hình; không tick / chọn dòng đang khuất.
 =================================================================
 -->
 <html lang="vi"><head><meta charset="utf-8">
@@ -136,7 +146,7 @@ td.cpy{outline:1.5px dashed var(--ac);outline-offset:-2px}
 th{border-bottom:2px solid var(--bd2)}td.n{border-right:2px solid var(--bd2)}
 .c2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hd.pin::after{background:rgba(29,111,90,.16);border-color:rgba(29,111,90,.85)}
-#q3{flex:1}#q1{flex:1.7}#q2{flex:1}#sg i{font-style:normal;font-size:10.5px;color:var(--mut)}
+#q3{flex:1}#q1{flex:1.7}#q2{flex:1}#sg i{font-style:normal;font-size:10.5px;color:var(--mut)}#sg button.m{border-color:#d9780b;border-width:2px;border-radius:14px;padding:4px 10px;text-align:left;line-height:1.35}#sg button.m>span{display:block;white-space:nowrap}#sg small{display:inline-block;max-width:90px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;font-size:11px;color:var(--mut)}#sg u{text-decoration:none;font-weight:800}#sg em{font-style:normal;font-size:11.5px}#sg s{text-decoration:none;font-size:10.5px;font-weight:700;color:#fff;background:#d9780b;border-radius:8px;padding:1px 5px}
 td.skc{font-weight:700;font-size:14px;color:var(--ac);background:var(--acs);letter-spacing:.2px}
 :root{--ink:#44504a}@media(prefers-color-scheme:dark){:root:not([data-theme]){--ink:#8fa399}}:root[data-theme=dark]{--ink:#8fa399}
 tr.df td{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}tr.df td.n{border-right:2px solid var(--ink)}tr.dt td{border-top:1px solid var(--ink)}tr.df td:nth-child(2){border-left:1px solid var(--ink)}
@@ -161,7 +171,7 @@ tr.df td{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}tr
 .xql{margin-top:8px;border-radius:10px;background:#1d8a6312;padding:3px 10px}.xql.n{background:#d9780b14}.xql h6{display:flex;justify-content:space-between;margin:5px 0;font-size:12.5px;color:#1d8a63}.xql.n h6{color:#c2610a}.xql h6 i{font-style:normal}
 .xql>div{display:grid;grid-template-columns:auto 1fr;column-gap:10px;border-top:1px solid var(--bd);padding:5px 0;font-size:13px}.xql .i{text-align:right}.xql small{grid-column:1/-1;color:var(--mut);font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #pop .sh>button.xm{display:flex;align-items:center;gap:12px;padding:14px 12px;border-radius:14px;white-space:normal;height:auto;margin-bottom:9px}.xm .ic{font-size:26px;flex:none}.xm>span:nth-child(2){flex:1}.xm b{display:block;font-size:16px}.xm small{display:block;font-size:12.5px;color:var(--mut);line-height:1.4;margin-top:2px;font-weight:400}.xm em{font-style:normal;font-size:11px;margin-left:8px;background:#d9780b22;color:#c2610a;border-radius:99px;padding:2px 8px;vertical-align:2px}.xm .go{font-size:22px;color:var(--mut)}
-.ch.sdirty{background:#d9780b;color:#fff;border-color:#d9780b;font-weight:700}.ch.ssaved{color:var(--mut)}
+.ch.sdirty{background:#d9780b;color:#fff;border-color:#d9780b;font-weight:700}
 .xtb summary{display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;cursor:pointer;min-height:34px}.xtb summary::-webkit-details-marker{display:none}.xtb .l b,.xtb .r b{display:block;font-size:15.5px}.xtb .l small{display:block;font-size:12px;color:#1d8a63;margin-top:1px}.xtb .r{text-align:right;flex:none}.xtb em{font-style:normal;font-size:12px;color:var(--mut)}.xtb[open]>summary{border-bottom:1px solid var(--bd);padding-bottom:7px;margin-bottom:6px}.xtb.chg{border-color:#d9780b}.xtb.chg .l small{color:#c2610a}.xo small.tg{color:#1d8a63;font-weight:700}
 .xmn{font-size:13px;font-weight:600;color:#1d8a63;background:#1d8a6314;border-radius:10px;padding:8px 11px;margin-bottom:9px}.xmn.chg{color:#c2610a;background:#d9780b18}
 .xauto.over{background:#d9780b18}.xauto.kept summary{color:#1d8a63}.xauto{flex:none;padding:7px 12px;font-size:12.5px;background:#1d8a6316;border-bottom:1px solid var(--bd);max-height:35vh;overflow:auto}.xauto>b{margin-right:8px}.xauto summary{padding:3px 0;color:#c2610a;font-weight:600}.xauto details>div{padding:4px 0;border-top:1px solid var(--bd)}
@@ -338,7 +348,8 @@ async function load(tab){if(tab)LS.src=tab;draw();if(!LS.src)return pickTab();
  draw()}
 const isMem=x=>/đồng|bạc|vàng|vang|bạch kim|thẻ|thành viên/i.test(x.qt||''),memSort=L=>[...L].sort((a,b)=>(/v[àa]ng|b[ạa]ch kim/i.test(b.qt||'')?1:0)-(/v[àa]ng|b[ạa]ch kim/i.test(a.qt||'')?1:0)),PEND=[];
 function fill(sh,i,sku){const R=S[sh],r=R[i];sku=String(sku).trim();Object.assign(r,{sku,e:null,err:'',warn:0,tm:0,g:undefined,ed:undefined});
- if(!sku)return 0;const L0=D.idx[sku];if(!L0){r.err='không có trong file';return 0}const L=uniq(L0);
+ if(!sku)return 0;const L0=D.idx[sku];if(!L0){r.err='không có trong file';return 0}
+ if(SGPICK&&String(SGPICK.sku).trim()==sku){r.e=SGPICK;r.wl=1;SGPICK=null;return 0}r.wl=undefined;const L=uniq(L0);
  if(L.length==1){r.e=L[0];return 0}
  if(L.every(isMem)){const T=memSort(L);r.e=T[0];T.slice(1).forEach((x,k)=>R.splice(i+1+k,0,{sku,e:x,n:'1a6',err:''}));return T.length-1}
  r.e=L[0];r.warn=1;PEND.push({sh,i,sku});return 0}
@@ -635,7 +646,7 @@ function xSegs(list){const P=new Set();list.forEach(C=>C&&C.forEach(c=>{P.add(c.
  return out}
 const xAdTxt=g=>g.s<=W_LO&&g.e>=W_HI?'':fmtAd(g.s,g.e);
 const xShort=g=>{const d=t=>fmtD(t).slice(0,5);return g.s<=W_LO?'đến '+d(g.e):g.e>=W_HI?'từ '+d(g.s):d(g.s)+' – '+d(g.e)};
-function xRow(r,c,g){const x=clone(r);x.wl=1;delete x.xd;const e=Object.assign({},r.e,{gia:c.gia,goc:c.goc,qt:c.qt,ad:xAdTxt(g)||r.e.ad});
+function xRow(r,c,g){const x=clone(r);x.wl=1;delete x.xd;delete x.xg;const e=Object.assign({},r.e,{gia:c.gia,goc:c.goc,qt:c.qt,ad:xAdTxt(g)||r.e.ad});
  ['ws','we','mg','gv','src'].forEach(k=>delete e[k]);
  if(c.b!==r.e){if(xSig(c)!=xSig(r.e)){e.fm=c.b.fm;e.dp=null}if(c.b.r)e.r=c.b.r}x.e=e;return x}
 /* trả về {rows, qs: câu hỏi, split: số cụm bị tách, notes} */
@@ -645,6 +656,18 @@ let XMODE='adv';
 function xPlan(sh){if(XMODE!='auto')return xPlan0(sh);const keepXA=XA,auto=new Map();XA=Object.assign({},XA);Object.keys(XA).forEach(k=>{if(k[0]=='P')delete XA[k]});
  try{let P;for(let n=0;n<8;n++){P=xPlan0(sh);const w=P.qs.filter(q=>!q.val);if(!w.length)break;w.forEach(q=>{if(q.type=='conf'){XA[q.key]=q.best;auto.set(q.key,q)}else XA[q.key]='drop'})}
   P.auto=[...auto.values()].map(q=>({sku:q.sku,txt:q.opts.find(o=>o[0]==XA[q.key])}));return P}finally{XA=keepXA}}
+/* TÔ XANH CHỖ KHÁC NHAU. "Bảng" = các dòng liền nhau trong trang sắp in. Các bảng được đem so với nhau khi:
+   (a) cùng tách ra từ 1 cụm (r.xg), hoặc (b) gồm ĐÚNG các mã giống nhau (kể cả bạn tự làm 2 bảng, khác thứ tự dòng, cách xa nhau).
+   So theo TỪNG MÃ: giá bán, giá gốc (so số), quà/điều kiện, ngày áp dụng (so ngày thật, không so cách viết). Mã nào khác ô nào thì tô ô đó ở MỌI bảng có mã;
+   mã vắng ở bảng nào trong nhóm thì tô ô SKU. Giống hết thì không tô gì. Chỉ đánh dấu trên bản sao để in. */
+const xVal=(r,f)=>{const v=r.e?r.e[f]:'';if(f=='gia'||f=='goc')return numOf(v);if(f=='ad'){const w=parseAd(v);if(w)return w[0]+'-'+w[1]}return String(v==null?'':v).trim()};
+function xMark(out){const T=[];let cur=null;out.forEach((r,i)=>{if(!r.sku){cur=null;return}if(!cur)T.push(cur=[]);cur.push(i)});
+ const up=T.map((_,i)=>i),root=i=>up[i]==i?i:(up[i]=root(up[i])),seen=new Map();
+ T.forEach((t,n)=>{const set='S'+[...new Set(t.map(i=>String(out[i].sku).trim()))].sort().join(','),g=out[t[0]].xg;[set,g?'G'+g:null].forEach(k=>{if(!k)return;if(seen.has(k))up[root(n)]=root(seen.get(k));else seen.set(k,n)})});
+ const G=new Map();T.forEach((_,n)=>{const k=root(n);if(!G.has(k))G.set(k,[]);G.get(k).push(n)});
+ G.forEach(L=>{if(L.length<2)return;const by=new Map();L.forEach(n=>T[n].forEach(i=>{const k=String(out[i].sku).trim();if(!by.has(k))by.set(k,[]);by.get(k).push({n,i})}));
+  by.forEach(A=>{const d={};if(new Set(A.map(a=>a.n)).size<L.length)d.sku=1;['gia','goc','qt','ad'].forEach(f=>{if(new Set(A.map(a=>xVal(out[a.i],f))).size>1)d[f]=1});
+   if(Object.keys(d).length)A.forEach(a=>{out[a.i]=Object.assign({},out[a.i],{xd:d})})})})}
 function xPlan0(sh){const R=S[sh];resolveWaves(R);const T=TODAY(),out=[],qs=[],notes=[];let i=0,split=0,changed=0;
  while(i<R.length){if(!R[i].sku){out.push(R[i]);i++;continue}let j=i;while(j<R.length&&R[j].sku)j++;const run=R.slice(i,j),at0=i;i=j;
   const keep=()=>run.forEach(r=>out.push(Object.assign({},r,{wl:1})));
@@ -685,13 +708,11 @@ function xPlan0(sh){const R=S[sh];resolveWaves(R);const T=TODAY(),out=[],qs=[],n
   /* 2 bảng liền ngày mà mã, giá, điều kiện y hệt nhau thì gộp lại, không cắt vô ích */
   for(let n=tables.length-1;n>0;n--){const A=tables[n-1],B=tables[n],sg=t=>t.map(x=>x.k+':'+(x.r.e?xSig(x.r.e):'')).join(';');
    if(A.e+WD==B.s&&sg(A)==sg(B)){const g={s:A.s,e:B.e};A.forEach(x=>{if(x.r.e&&cands[x.k]&&xAdTxt(g))x.r.e.ad=xAdTxt(g)});A.e=B.e;tables.splice(n,1)}}
-  /* tô màu chỗ khác nhau giữa các bảng của cùng cụm */
-  if(tables.length>1){split++;run.forEach((_,k)=>{const L=tables.map(t=>t.find(x=>x.k==k)),has=L.filter(Boolean);if(!has.length)return;const d={};
-    if(has.length<L.length)d.sku=1;['gia','goc','qt','ad'].forEach(f=>{if(new Set(has.map(x=>{const v=x.r.e?x.r.e[f]:'';return f=='gia'||f=='goc'?numOf(v):String(v||'').trim()})).size>1)d[f]=1});
-    has.forEach(x=>x.r.xd=d)})}
+  if(tables.length>1){split++;tables.forEach(t=>t.forEach(x=>x.r.xg=title+'|'+at0))}
   if(!tables.length)notes.push(title+': không xuất đoạn nào');
   if(tables.length!=1||tables[0].length!=run.length||tables[0].some(x=>{const a=x.r.e,b=run[x.k].e;return a&&b&&(xSig(a)!=xSig(b)||a.ad!=b.ad)}))changed++;
   tables.forEach((t,n)=>{if(n)out.push(blank());t.forEach(x=>out.push(x.r))})}
+ xMark(out);
  return{rows:out,qs,split,changed,notes}}
 const xPlanAll=()=>{['A3','A4','A6'].forEach(xPlan);/* lượt 1: ghi nhận hết câu hỏi */const o={qs:[],split:0,changed:0,notes:[]};['A3','A4','A6'].forEach(sh=>{const p=xPlan(sh);p.qs.forEach(q=>{if(!o.qs.some(x=>x.key==q.key))o.qs.push(q)});o.split+=p.split;o.changed+=p.changed;o.notes.push(...p.notes)});return o};
 const xMissing=P=>P.qs.filter(q=>q.req&&!q.val).length;
@@ -706,7 +727,9 @@ function aRows0(sh){const C=STY[sh],R=S[sh],V=mkVal(sh),merges=[];let last=-1;R.
   if(sh=='A6'&&R[i].sku&&PL[i]&&PL[i].name){const mb=[i];for(let k=i+1;k<R.length;k++)if(PL[k]&&PL[k].abs===i)mb.push(k);
    const gg=String(V[i].g==null?'':V[i].g).trim(),m=gg.match(/^(\d+)\s*a6$/i),N=m?Math.max(1,+m[1]):mb.length,cnt=Math.min(N,mb.length),bs=Math.floor(N/cnt),ex=N%cnt;
    list=mb.slice(0,cnt).map((k,x)=>[k,V[i].ten,m?(bs+(x<ex?1:0))+'a6':((!gg||k!=i)?'1a6':gg)])}
-  list.forEach(([k,tn,gn])=>{const r=R[k],e=r.e;const rn=rc++,cells=[];
+  /* dòng in gộp nhiều mã (ghép tên): mã bị gộp có chỗ khác thì dòng đại diện vẫn phải được tô */
+  const shown=new Set(list.map(x=>x[0])),hid=[];for(let m=i;m<=last;m++)if((m==i||(PL[m]&&PL[m].abs===i))&&!shown.has(m))hid.push(m);
+  list.forEach(([k,tn,gn])=>{let r=R[k];const e=r.e;if(k==i&&hid.some(m=>R[m].xd))r=Object.assign({},r,{xd:Object.assign({},r.xd,...hid.map(m=>R[m].xd))});const rn=rc++,cells=[];
   if(!r.sku){close();Object.keys(C.b).forEach(l=>cells.push([LT.indexOf(l)+1,null,sx(C.b[l])]))}
   else{if(!rs)rs=rn;re=rn;const num=x=>(x===''||x==null||isNaN(+x))?0:+x,v={A:5,B:/^\d+$/.test(r.sku)?+r.sku:r.sku,C:e?e.nh||'':null,D:e?tn:(r.err||null),E:null,F:e?e.dvt:null,G:e?num(e.gia):null,H:e?0:null,I:e?num(e.goc):null,J:e?0:null,K:e?(e.qt||0):null,L:e?e.ad:null,M:gn};
    Object.keys(C.d).forEach(l=>{if(v[l]===undefined&&l!='E'&&l!='N')return;cells.push([LT.indexOf(l)+1,v[l],sx(l=='M'&&sh!='A6'?alI(C.d[l]):fmI(e,l,hlI(r,l,C.d[l])))])})}
@@ -813,6 +836,10 @@ let LSKU='';
 let NUMC=null;
 function numIdx(){if(NUMC&&NUMC.len==D.list.length)return NUMC;const seen=new Set(),a=[];D.list.forEach(e=>{if(/^\d+$/.test(e.sku)&&!seen.has(e.sku)){seen.add(e.sku);a.push(+e.sku)}});a.sort((x,y)=>x-y);return NUMC={len:D.list.length,a}}
 function nameSim(a,b){const A=norm(String(a)).split(/\s+/).filter(x=>x.length>1),B=new Set(norm(String(b)).split(/\s+/).filter(x=>x.length>1));if(!A.length||!B.size)return 0;let k=0;A.forEach(x=>{if(B.has(x))k++});return k/(A.length+B.size-k)}
+/* CÁC DÒNG GIÁ của 1 mã để gợi ý: mỗi dòng giá / đợt là 1 gợi ý riêng. Bỏ đợt đã hết hạn nếu còn đợt chưa hết. Mã chỉ có giá theo hạng thẻ: 1 gợi ý (app tự chèn đủ các hạng). */
+function sLines(sku){const L=D.idx[sku]||[];if(L.length<2)return L.slice(0,1);if(uniq(L).every(isMem))return[memSort(uniq(L))[0]];
+ const T=TODAY(),live=L.filter(x=>x.we==null||x.we>=T);return(live.length?live:L).slice().sort((a,b)=>(a.ws||0)-(b.ws||0))}
+let SGPICK=null;
 function nextCands(sku){const out=[],seen=new Set(S[S.tab].map(r=>r.sku)),add=(e,tag)=>{if(e&&e.sku!=sku&&!seen.has(e.sku)&&!out.some(o=>o[0].sku==e.sku)&&out.length<10)out.push([e,tag])};
  const first=x=>(D.idx[String(x)]||[])[0],n=/^\d+$/.test(sku)?+sku:NaN,A=numIdx().a;
  if(!isNaN(n)){let lo=0,hi=A.length;while(lo<hi){const m=(lo+hi)>>1;if(A[m]<=n)lo=m+1;else hi=m}
@@ -821,15 +848,27 @@ function nextCands(sku){const out=[],seen=new Set(S[S.tab].map(r=>r.sku)),add=(e
  else{const i0=D.list.findIndex(e=>e.sku==sku);if(i0>=0){let c=0;for(let i=i0+1;i<D.list.length&&c<2;i++){const e=D.list[i];if(!seen.has(e.sku)){add(e,'↑ tăng');c++}}c=0;for(let i=i0-1;i>=0&&c<2;i--){const e=D.list[i];if(!seen.has(e.sku)){add(e,'↓ giảm');c++}}}}
  const base=first(sku)||D.list.find(e=>e.sku==sku);
  if(base){const nm=String(base.ten),sc=[];for(const e of D.list){if(e.sku==sku||seen.has(e.sku))continue;let q=nameSim(nm,e.ten);if(e.v==base.v&&e.gia==base.gia&&e.goc==base.goc&&simOK(nm,String(e.ten)))q=Math.max(q,1);if(q>=0.5)sc.push([q+(e.v==base.v?0.01:0),e])}
-  sc.sort((x,y)=>y[0]-x[0]);let c=0;sc.forEach(([q,e])=>{if(c<4){c++;add(e,'≈ tên liên quan')}})}
+  sc.sort((x,y)=>y[0]-x[0]);let c=0;sc.forEach(([q,e])=>{if(c<4){const k=out.length;add(e,'≈ tên liên quan');if(out.length>k)c++}})}
  return out}
+/* sau cùng: các dòng giá KHÁC của chính mã vừa nhập (chưa có trong bảng này) */
+function ownLines(sku){const L=sLines(sku);if(L.length<2)return[];const T=S[S.tab],has=x=>T.some(r=>r.sku==sku&&r.e&&!r.warn&&wkey(r.e)==wkey(x)&&r.e.ad==x.ad);
+ if(!T.some(r=>r.sku==sku&&r.e&&!r.warn))return[];return L.filter(x=>!has(x)).map(x=>[x,'⤵ dòng giá khác'])}
 function sugg(){const sg=$('#sg');if(!ED||FK[ED.c]!='sku'){sg.style.display='none';return}
  const raw=$('#ei').value.trim(),v=norm(raw);let items=[];
  if(v.length>=2){const num=/^\d+$/.test(v),w=v.split(/\s+/),seen=new Set();for(const e of D.list){if(seen.has(e.sku))continue;if(num?e.sku.startsWith(v):w.every(x=>norm(e.ten).includes(x))){seen.add(e.sku);items.push([e,'']);if(items.length>=8)break}}}
  else if(!raw&&LSKU)items=nextCands(LSKU);
- if(!items.length){sg.style.display='none';return}
- sg.innerHTML=items.map(([e,tag])=>'<button data-s="'+e.sku+'">'+(tag?'<i>'+tag+'</i> ':'')+'<b>'+e.sku+'</b> '+esc(String(e.ten).slice(0,24))+' · '+fm(e.gia)+'</button>').join('');sg.style.display='flex';
- sg.querySelectorAll('button').forEach(b=>{b.onpointerdown=ev=>ev.preventDefault();b.onclick=()=>{$('#ei').value=b.dataset.s;$('#ei').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))}})}
+ /* thứ tự: tăng → giảm → liên quan → dòng giá khác của mã vừa nhập; mã nhiều dòng giá thì các dòng nằm liền nhau */
+ const G=items.flatMap(([e,tag])=>{const L=sLines(e.sku);return(L.length?L:[e]).map((x,n)=>({e:x,tag,n,of:L.length}))});
+ if(!raw&&LSKU){const O=ownLines(LSKU),all=sLines(LSKU);O.forEach(([x,tag])=>G.push({e:x,tag,n:all.indexOf(x),of:all.length}))}
+ if(!G.length){sg.style.display='none';return}
+ sg.innerHTML=G.map(({e,tag,n,of},i)=>{const many=of>1,w=parseAd(e.ad),old=w&&w[1]<TODAY();
+  const name=esc(String(e.ten).slice(0,24)),head=(tag?'<i>'+tag+'</i> ':'')+'<b>'+e.sku+'</b> ';
+  if(!many)return'<button data-i="'+i+'">'+head+name+' · '+fm(e.gia)+'</button>';
+  /* 2 tầng, giá đứng trước để thấy được 2 dòng giá cạnh nhau trên màn hẹp */
+  return'<button data-i="'+i+'" class="m"><span>'+head+'<u>'+(numOf(e.gia)?fm(e.gia):'Không KM')+'</u> <s>'+(n+1)+'/'+of+'</s></span><span><em>'+(w?xShort({s:w[0],e:w[1]}):'không ghi ngày')+(old?' · hết hạn':'')+(e.qt?' · '+esc(String(e.qt).slice(0,18)):'')+'</em> <small>'+name+'</small></span></button>'}).join('');sg.style.display='flex';sg.scrollLeft=0;
+ sg.querySelectorAll('button').forEach(b=>{b.onpointerdown=ev=>ev.preventDefault();b.onclick=()=>{const g=G[+b.dataset.i],L=D.idx[g.e.sku]||[];
+  /* chạm đúng dòng giá nào = ĐÃ CHỌN giá đó, không hỏi lại. Dòng giá khác của mã vừa nhập: điền vào ô đang đứng */
+  SGPICK=L.length>1&&!uniq(L).every(isMem)?g.e:null;$('#ei').value=g.e.sku;$('#ei').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));SGPICK=null}})}
 /* ô gõ là vùng soạn thảo (không phải <input>) để Android không bật thanh Tự động điền; giả lập .value / .select() cho code cũ */
 (()=>{const e=document.getElementById('ei');Object.defineProperty(e,'value',{get(){return e.textContent},set(v){e.textContent=v==null?'':String(v)}});
  e.select=()=>{const r=document.createRange();r.selectNodeContents(e);const s=getSelection();s.removeAllRanges();s.addRange(r)};
@@ -863,9 +902,9 @@ async function revertSes(){const c=curSes();if(!c||c.cloud)return;if(!confirm('B
  const x=await dbq('readonly',z=>z.get(c.id));if(!x)return msg('Không thấy bản đã lưu');ASB=1;try{await applySess(JSON.parse(x.data));save();draw();markSaved();msg('Đã quay về bản đã lưu')}finally{ASB=0}}
 async function localPop(){let L=[];try{L=(await dbq('readonly',x=>x.getAll()))||[]}catch(e){return msg('Máy này không cho lưu phiên: '+e)}
  L.sort((a,b)=>b.t-a.t);const c=curSes(),d=isDirty(),its=[];
- its.push(['💾 <b>Lưu</b><br><small>'+(c?(d?'Ghi thay đổi vào "'+esc(c.name)+'"':'"'+esc(c.name)+'" đã lưu, không có gì mới'):'Bảng này chưa có tên, sẽ hỏi tên')+'</small>',saveNow]);
- its.push(['📄 <b>Lưu thành…</b><br><small>Tạo bản mới, phiên cũ giữ nguyên</small>',saveAs]);
- its.push([(autoOn()?'🟢':'⚪')+' <b>Tự động lưu: '+(autoOn()?'BẬT':'TẮT')+'</b><br><small>'+(autoOn()?'Mọi thay đổi ghi thẳng vào phiên đang mở trên máy':'Phiên chỉ đổi khi bạn bấm Lưu (bảng đang làm vẫn được giữ khi tắt app)')+'</small>',async()=>{if(!autoOn()&&isDirty()&&jp('lcur')&&!confirm('Bật tự động lưu sẽ ghi luôn các thay đổi hiện tại vào phiên. Tiếp tục?'))return;LS.autosave=autoOn()?'0':'1';if(autoOn())await flushLocal();sesSync();localPop()}]);
+ its.push(['💾 <b>Lưu</b><br><small>'+(c?(!c.cloud&&autoOn()?'Chốt bản hiện tại: sau này Lưu thành thì "'+esc(c.name)+'" trở về đúng bản này':d?'Ghi thay đổi vào "'+esc(c.name)+'"':'"'+esc(c.name)+'" đã lưu, không có gì mới'):'Bảng này chưa có tên, sẽ hỏi tên')+'</small>',saveNow]);
+ its.push(['📄 <b>Lưu thành…</b><br><small>'+(!c?'Đặt tên cho bảng này':c.cloud?'Tạo bản trên máy, phiên online giữ như lần lưu gần nhất':'Thay đổi vào phiên mới, "'+esc(c.name)+'" trở về như lúc mở')+'</small>',saveAs]);
+ its.push([(autoOn()?'🟢':'⚪')+' <b>Tự động lưu: '+(autoOn()?'BẬT':'TẮT')+'</b><br><small>'+(autoOn()?'Thay đổi tự ghi vào phiên đang mở trên máy':'Phiên chỉ đổi khi bạn bấm Lưu (bảng đang làm vẫn được giữ khi tắt app)')+'</small>',async()=>{if(!autoOn()&&isDirty()&&jp('lcur')&&!confirm('Bật tự động lưu sẽ ghi luôn các thay đổi hiện tại vào phiên. Tiếp tục?'))return;LS.autosave=autoOn()?'0':'1';if(autoOn())await flushLocal();sesSync();localPop()}]);
  if(d&&c&&!c.cloud)its.push(['↩ <b>Bỏ thay đổi</b><br><small>Quay về bản đã lưu</small>',revertSes]);
  its.push(['＋ <b>Phiên mới</b><br><small>A3, A4, A6 để trống, dấu kiểm giữ nguyên</small>',newLocal]);
  L.forEach(x=>its.push(['📁 <b>'+esc(x.name)+'</b>'+(c&&!c.cloud&&c.id==x.id?' · đang mở':'')+'<br><small>Lưu lúc '+esc(x.when)+' · '+x.n+' mã</small>',()=>localItem(x)]));
@@ -875,11 +914,18 @@ function newLocal(){return guard(async()=>{const n=prompt('Đặt tên phiên m�
   snap();['A3','A4','A6'].forEach(k=>S[k]=Array.from({length:20},blank));SL=null;CR=null;chk.clear();UN={};UNP={};LS.un='{}';LS.unp='{}';delete LS.cur;delete LS.lcur;await saveLocal(null,nm,true);save();draw();markSaved();msg('Đã tạo phiên mới "'+nm+'" (dấu kiểm vẫn giữ nguyên)')}finally{ASB=0}})}
 var ASV=0,ASB=0;
 function sessData(){return JSON.stringify({A3:S.A3,A4:S.A4,A6:S.A6,km:KM,kn:KN,kd:KD,src:LS.src||'',xa:{a:XA,q:XQ},kq:KQ?{q:KQ.q,v:KQ.v,vd:KQ.vd||[],t:KQ.t,lt:KQ.lt||'',kl:KPL||'',pn:KP?KP.n:null,ps:KP?KP.ps||'':''}:null},rp)}
-const putLocal=(id,name)=>dbq('readwrite',x=>x.put({id,name,when:new Date().toLocaleString('vi-VN'),t:Date.now(),n:snapSKU().length,data:sessData()}));
+const sesRec=(id,name)=>({id,name,when:new Date().toLocaleString('vi-VN'),t:Date.now(),n:snapSKU().length,data:sessData()});
+const putRec=rec=>dbq('readwrite',x=>x.put(rec)),putLocal=(id,name)=>putRec(sesRec(id,name));
+/* MỐC (base) của phiên = bản lúc MỞ phiên, hoặc lần người dùng TỰ BẤM Lưu gần nhất. Tự động lưu ghi đè dữ liệu nhưng KHÔNG được đụng mốc.
+   Lưu thành sang tên khác (kể cả lên online) -> phiên cũ trở về đúng mốc. Mọi lệnh ghi phiên đi qua hàng đợi sesQ để không ghi chen nhau. */
+const baseOf=x=>({data:x.data,when:x.when,t:x.t,n:x.n});
+let SESQ=Promise.resolve();const sesQ=f=>{const p=SESQ.then(f);SESQ=p.catch(()=>{});return p};
+const sesRevert=id=>sesQ(async()=>{const o=await dbq('readonly',x=>x.get(id));if(o&&o.base)await putRec(Object.assign({},o,o.base,{base:o.base}))});
+async function leaveOld(id){clearTimeout(ASV);try{await sesRevert(id);return true}catch(e){setTimeout(()=>msg('⚠ Đã lưu bản mới nhưng chưa trả được phiên cũ về như lúc mở: '+e),400);return false}}
 /* chỉ ghi khi bật Tự động lưu; trả về false nếu ghi lỗi */
-async function flushLocal(){const c=jp('lcur');if(!c||!autoOn())return true;try{if(await dbq('readonly',x=>x.get(c.id))){const g=sig();await putLocal(c.id,c.name);LS.saved=g;sesSync()}return true}catch(e){return false}}
+async function flushLocal(){const c=jp('lcur');if(!c||!autoOn())return true;const g=sig(),rec=sesRec(c.id,c.name);return sesQ(async()=>{try{const o=await dbq('readonly',x=>x.get(c.id)),n=jp('lcur');if(!o||!n||n.id!=c.id)return true;rec.base=o.base||baseOf(o);await putRec(rec);LS.saved=g;sesSync();return true}catch(e){return false}})}
 function autoLocal(){clearTimeout(ASV);ASV=setTimeout(()=>{if(!ASB)flushLocal()},1500)}
-async function saveLocal(id,name,quiet){id=id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{const g=sig();await putLocal(id,name);LS.lcur=JSON.stringify({id,name});delete LS.cur;LS.saved=g;if(!quiet)msg('✓ Đã lưu phiên "'+name+'"');draw();return true}catch(e){msg('Không lưu được phiên: '+e);return false}}
+async function saveLocal(id,name,quiet){const was=jp('lcur');clearTimeout(ASV);id=id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{const g=sig(),rec=sesRec(id,name);rec.base=baseOf(rec);await sesQ(()=>putRec(rec));/* bản mới ghi xong thật rồi mới trả bản cũ về mốc */LS.lcur=JSON.stringify({id,name});delete LS.cur;LS.saved=g;if(was&&was.id!=id)await leaveOld(was.id);if(!quiet)msg('✓ Đã lưu phiên "'+name+'"');draw();return true}catch(e){msg('Không lưu được phiên: '+e);return false}}
 function kqRestore(k){KPL=null;KP=null;KQ=null;document.body.classList.remove('kq','kp');CF={};q1=q2=q3='';chk.clear();
  if(!k||!KQN[k.q])return;
  KQ={q:k.q,v:k.v||'all',vd:Array.isArray(k.vd)?k.vd:[],t:k.t||'A6',lt:k.lt||(k.t&&k.t!='tick'?k.t:'A6')};KPL=k.kl||null;document.body.classList.add('kq');
@@ -907,12 +953,12 @@ function localItem(x){let c=null;try{c=JSON.parse(LS.lcur||'null')}catch(e){}con
  popItems(esc(x.name)+(cur?' (đang mở)':''),(cur?[]:[['Mở phiên này (thay bảng và dấu kiểm bằng của phiên đó, hoàn tác được)',()=>openLocal(x)]]).concat([
   ['Đổi tên',()=>renameLocal(x)],
   ['Xóa phiên này',async()=>{if(!confirm('Xóa phiên "'+x.name+'" khỏi máy?'))return;await dbq('readwrite',z=>z.delete(x.id));if((JSON.parse(LS.lcur||'{}')).id==x.id){delete LS.lcur;delete LS.saved}msg('Đã xóa phiên');draw()}]]))}
-function openLocal(x){return guard(async()=>{ASB=1;try{const f=(await dbq('readonly',z=>z.get(x.id)))||x,d=JSON.parse(f.data);await applySess(d);LS.lcur=JSON.stringify({id:x.id,name:x.name});delete LS.cur;save();draw();markSaved();msg('Đã mở phiên "'+x.name+'"'+(d.km?' cùng dấu kiểm bảng':'')+(d.kq?' và trạng thái kiểm bảng':''))}catch(e){msg('Không mở được phiên: '+e)}finally{ASB=0}})}
+function openLocal(x){return guard(async()=>{ASB=1;try{const f=(await dbq('readonly',z=>z.get(x.id)))||x,d=JSON.parse(f.data);await applySess(d);if((jp('lcur')||{}).id!=x.id)await sesQ(async()=>{const o=await dbq('readonly',z=>z.get(x.id));if(o){o.base=baseOf(o);await putRec(o)}});LS.lcur=JSON.stringify({id:x.id,name:x.name});delete LS.cur;save();draw();markSaved();msg('Đã mở phiên "'+x.name+'"'+(d.km?' cùng dấu kiểm bảng':'')+(d.kq?' và trạng thái kiểm bảng':''))}catch(e){msg('Không mở được phiên: '+e)}finally{ASB=0}})}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()=='s'){e.preventDefault();saveNow()}});
 /* người đang dùng bản cũ (tự lưu ngầm): phiên đang mở coi như đã lưu đúng bảng hiện tại */
 setTimeout(()=>{if(LS.saved===undefined&&curSes())markSaved();else sesSync()},1500);
 function sesChip(){const c=curSes(),n=c?String(c.name||''):'',d=isDirty(),auto=autoOn()&&c&&!c.cloud;
- return '<span id="sesw" style="display:contents"><span class="ch ok btn" data-i="ses:ren">'+(c?(c.cloud?'☁ ':'📁 ')+esc(n.length>20?n.slice(0,19)+'…':n):'📁 Chưa đặt tên')+'</span>'+(d&&!auto?'<span class="ch btn sdirty" data-i="ses:save">● Lưu</span>':c?'<span class="ch btn ssaved" data-i="ses:save">✓ '+(auto?'Tự lưu':'Đã lưu')+'</span>':'')+'<span class="ch btn" data-i="ses:new" aria-label="Tạo phiên mới">＋</span></span>'}
+ return '<span id="sesw" style="display:contents"><span class="ch ok btn" data-i="ses:ren">'+(c?(c.cloud?'☁ ':'📁 ')+esc(n.length>20?n.slice(0,19)+'…':n):'📁 Chưa đặt tên')+'</span>'+(d&&!auto?'<span class="ch btn sdirty" data-i="ses:save">● Lưu</span>':'')+'<span class="ch btn" data-i="ses:new" aria-label="Tạo phiên mới">＋</span></span>'}
 const snapSKU=()=>['A3','A4','A6'].flatMap(k=>S[k].filter(r=>r.sku).map(r=>k+':'+r.sku));
 function chgTxt(){const base=new Set(JSON.parse(LS.base||'[]')),now=snapSKU(),ns=new Set(now),add=now.filter(x=>!base.has(x)),rem=[...base].filter(x=>!ns.has(x)),f=a=>a.slice(0,8).join(', ')+(a.length>8?'…':'');
  return(add.length?'Thêm '+add.length+' mã: '+f(add):'')+(add.length&&rem.length?' | ':'')+(rem.length?'Bớt '+rem.length+' mã: '+f(rem):'')||'Không đổi mã'}
@@ -928,7 +974,7 @@ async function saveSess(id,name,force){if(!LS.me)LS.me=(prompt('Tên của bạn
  msg('Đang lưu phiên…');
  try{const g=sig();const r=await jpost({action:'save',id:id||'',name,editor:LS.me,changes:chgTxt(),baseUpdated:id&&cur&&cur.id==id?cur.updated:'',force:!!force,data:sessData()});
   if(r.conflict){if(confirm('Phiên này vừa được '+r.editor+' sửa lúc '+vt(r.updated)+'. Ghi đè lên?'))return saveSess(id,name,true);msg('Đã hủy lưu');return false}
-  if(r.error)throw r.error;LS.cur=JSON.stringify({id:r.id,name,updated:r.updated});LS.base=JSON.stringify(snapSKU());delete LS.lcur;LS.saved=g;sesSync();msg('Đã lưu phiên "'+name+'" lúc '+vt(r.updated));return true}
+  if(r.error)throw r.error;LS.cur=JSON.stringify({id:r.id,name,updated:r.updated});LS.base=JSON.stringify(snapSKU());const was=jp('lcur');delete LS.lcur;LS.saved=g;if(was)await leaveOld(was.id);sesSync();msg('Đã lưu phiên "'+name+'" lúc '+vt(r.updated));return true}
  catch(e){msg('Không lưu được: '+e);return false}}
 function openSess(x){popItems(esc(x.name),[['Mở phiên này (thay bảng hiện tại, có thể hoàn tác)',()=>guard(async()=>{msg('Đang tải phiên…');
   try{const d=JSON.parse((await jget('action=get&id='+x.id)).data);ASB=1;try{await applySess(d);delete LS.lcur;LS.cur=JSON.stringify({id:x.id,name:x.name,updated:x.updated});LS.base=JSON.stringify(snapSKU());save();draw();markSaved();msg('Đã mở phiên "'+x.name+'"'+(d.km?' cùng dấu kiểm bảng':'')+(d.kq?' và trạng thái kiểm bảng':''))}finally{ASB=0}}catch(e){msg('Không tải được phiên')}})],
@@ -990,8 +1036,8 @@ function showFM(el,again){const f=$('#fm');if(!SL||S.tab=='Sheet3')return hideFM
  const P=SL?PL[SL.r1]||{}:{},mg=(P.name?[['um','Tách tên']]:P.abs!==undefined?[['um','Tách dòng']]:[]).concat(SL&&fullRows()&&S[S.tab][SL.r1]&&S[S.tab][SL.r1].sku&&canSplitTbl(SL.r1)?[['sp','Tách bảng']]:[]);
  const its=[];if(wc.todo)its.push(['wb','🌐 Tra '+wc.todo+' mã']);if(wc.ready)its.push(['wf','✍ Điền '+wc.ready+' mã']);
  if(hc)its.push(['ct','Cắt'],['cp','Chép']);if(cp)its.push(['ps','Dán']);mg.forEach(x=>its.push(x));
- if(hc||rg)its.push(['more','▾']);if(hc)its.push(['xd','Xóa']);if(hc||rg)its.push(['ins','Chèn']);
- if(has)its.push(['pi','Chèn '+(CR.rows?'hàng':'ô')+' đã '+(CR.cut?'cắt':'sao chép')]);if(SL&&fullRows())its.push(['mv','Thêm sang…']);
+ const fr=!!SL&&fullRows();if(hc||rg)its.push(['more','▾']);if(hc||fr)its.push(['xd','Xóa']);if(hc||rg)its.push(['ins','Chèn']);
+ if(has)its.push(['pi','Chèn '+(CR.rows?'hàng':'ô')+' đã '+(CR.cut?'cắt':'sao chép')]);if(fr&&hc)its.push(['mv','Thêm sang…']);
  if(!its.length)hideFM();
  else if(again&&f.style.display=='flex'&&(f.dataset.sig==its.map(x=>x[0]+x[1]).join('|')||Date.now()-TCH<1500)){}
  else{f.dataset.sig=its.map(x=>x[0]+x[1]).join('|');f.innerHTML=its.map(x=>'<button data-a="'+x[0]+'">'+x[1]+'</button>').join('');f.style.display='flex';
@@ -1011,10 +1057,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&XC.ok===t
   let nr=+td.dataset.r,nc=td.dataset.c===undefined?(top?SL.c1:SL.c2):+td.dataset.c;const zT=m.top+hh+60,zB=m.bottom-60,zL=m.left+200,zR=m.right-60;
   if(pT&&fy<zT)nr=Math.min(anc.r,nr);if(pB&&fy>zB)nr=Math.max(anc.r,nr);if(pL&&fx<zL)nc=Math.min(anc.c,nc);if(pR&&fx>zR)nc=Math.max(anc.c,nc);
   if(!fc){SL.r1=Math.min(fix.r,nr);SL.r2=Math.max(fix.r,nr)}if(!fr){SL.c1=Math.min(fix.c,nc);SL.c2=Math.max(fix.c,nc)}paint()};
- const tick=()=>{if(!drag)return;if(!SL||Date.now()-tStart>60000){en();return}if(moved){const m=M.getBoundingClientRect();let dy=0,dx=0;
-   if(fy<m.top+hh+60)dy=-Math.ceil((m.top+hh+60-fy)/4);else if(fy>m.bottom-60)dy=Math.ceil((fy-(m.bottom-60))/4);
-   if(fx<m.left+200&&M.scrollLeft>0)dx=-Math.ceil((m.left+200-fx)/6);else if(fx>m.right-60)dx=Math.ceil((fx-(m.right-60))/4);
-   dy=Math.max(-18,Math.min(18,dy));dx=Math.max(-26,Math.min(26,dx));if(dy)M.scrollTop+=dy;if(dx)M.scrollLeft+=dx;apply()}requestAnimationFrame(tick)};
+ const EY=edgeScroll(),EX=edgeScroll();
+ const tick=()=>{if(!drag)return;if(!SL||Date.now()-tStart>60000){en();return}if(moved){const m=M.getBoundingClientRect(),up=m.top+hh+EDGE-fy,dn=fy-(m.bottom-EDGE),lf=m.left+200-fx,rt=fx-(m.right-EDGE);
+   const dy=up>0?EY(up,-1):dn>0?EY(dn,1):EY(0,0),dx=lf>0&&M.scrollLeft>0?EX(lf/3,-1):rt>0?EX(rt,1):EX(0,0);
+   if(dy)M.scrollTop+=dy;if(dx)M.scrollLeft+=dx;apply()}requestAnimationFrame(tick)};
  const mv=ev=>{if(!T&&ev.pointerId!==pid)return;ev.preventDefault();const q=T?ev.touches[0]:ev;if(!q)return;fx=q.clientX;fy=q.clientY;if(Math.abs(fx-x0)+Math.abs(fy-y0)>8)moved=1;if(moved)apply()};
  const en=ev=>{if(!T&&ev&&ev.pointerId!==undefined&&ev.pointerId!==pid)return;if(!drag)return;drag=false;const E1=T?['touchmove','touchend','touchcancel']:['pointermove','pointerup','pointercancel'];document.removeEventListener(E1[0],mv);document.removeEventListener(E1[1],en);document.removeEventListener(E1[2],en);window.removeEventListener('blur',en);if(moved&&!T){const sw=x=>{x.stopPropagation();x.preventDefault()};window.addEventListener('click',sw,true);setTimeout(()=>window.removeEventListener('click',sw,true),80)};$('#h1').style.pointerEvents=$('#h2').style.pointerEvents='';handles();if(!moved||rangeSel())showFM(h)};
  const E2=T?['touchmove','touchend','touchcancel']:['pointermove','pointerup','pointercancel'];document.addEventListener(E2[0],mv,{passive:false});document.addEventListener(E2[1],en);document.addEventListener(E2[2],en);window.addEventListener('blur',en);requestAnimationFrame(tick)};h.addEventListener('touchstart',e=>begin(e,true),{passive:false});h.addEventListener('pointerdown',e=>{if(e.pointerType=='touch'||(e.pointerType=='mouse'&&e.button!==0))return;begin(e,false)})});
@@ -1161,6 +1207,7 @@ function act(a){if(!SL)return;const sh=S.tab,R=S[sh],rows=selRows(),n=rows.lengt
  if(a=='um'){const it=mergeItems(SL.r1).filter(x=>/^(Gỡ|Tách)/.test(x[0]));if(!it.length)return;return it.length==1?it[0][1]():popItems('Tách tên ghép',it)}
  if(a=='more')return popItems('Thêm',[['Sửa ô đầu',()=>openEdit(SL.r1,SL.c1)]].concat(SL.r2>SL.r1?[['Điền xuống từ dòng đầu',()=>act('fd')]]:[]).concat(mergeItems(SL.r1)).concat(waveItems(SL.r1)).concat(wcRows().length?[['🌐 Tra web đối chiếu giá ('+wcRows().length+' mã)',()=>wcRun()]]:[]).concat([['Đặt lại độ rộng các cột (hoặc chạm đúp vạch kéo ở tiêu đề cột)',()=>{delete CWS[S.tab];LS.cws=JSON.stringify(CWS);draw()}]]).concat(PL&&PL.some(p=>p&&p.name)?[['Giới hạn ký tự của 1 tên ghép: '+MAXL()+' (bấm để đổi)',()=>{const v=prompt('Giới hạn số ký tự cho 1 tên ghép (từ 20 trở lên):',MAXL());if(v&&+v>=20){LS.maxLen=String(Math.round(+v));draw();msg('Giới hạn tên ghép: '+LS.maxLen+' ký tự')}}]]:[]).concat(LS.lasterr?[['Xem lỗi gần nhất (để gửi cho người sửa)',()=>alert(LS.lasterr)]]:[]).concat([['Bỏ chọn',()=>act('x')]]));
  if(a=='ins')return popItems('Chèn',(canSplitTbl(selRows(1)[0])?[['✂ Tách 2 bảng: chèn 1 dòng trống phía trên (giữ cụm ghép tên)',()=>act('sp')]]:[]).concat([['Chèn '+nr+' dòng trống phía trên',()=>act('ia')],['Chèn '+nr+' dòng trống phía dưới',()=>act('ib')]]).concat(has?[['Chèn '+(CR.rows?'hàng':'ô')+' đã '+(CR.cut?'cắt':'sao chép')+' lên trên',()=>act('pi')]]:[]));
+ if(a=='xd'&&!selHas()&&rows.every(i=>!R[i].sku))return act('dr');
  if(a=='xd')return popItems('Xóa',[['Xóa '+n+' dòng (các dòng sau dồn lên)',()=>act('dr')],['Chỉ xóa nội dung ô (giữ dòng)',()=>act('cl')]]);
  if(a=='cp'||a=='ct')return doCopy(a=='ct');
  if(a=='ps')return doPaste(false);if(a=='pi')return doPaste(true);
@@ -1208,7 +1255,7 @@ function openEdit(r,c){ED=null;fxSync();ED={r,c,sh:S.tab};const i=$('#ei');i.foc
 function closeEdit(){delete LS.draft;$('#sg').style.display='none';LSKU='';ED=null;$('#ei').blur();fxSync()}
 function commitEdit(keep){delete LS.draft;$('#sg').style.display='none';if(!keep)LSKU='';if(!ED)return 0;if(ED.sh!=S.tab){ED=null;return 0}const{r,c}=ED,f=FK[c],sh=S.tab,v=$('#ei').value.trim(),old=f=='sku'?S[sh][r].sku:String(VV[r][f]==null?'':VV[r][f]);let ex=0;
  ED=null;if(!keep)$('#ei').blur();
- if(v!==old){snap();ex=setF(sh,r,f,v);save();draw()}else fxSync();return ex}
+ if(v!==old||(SGPICK&&f=='sku')){snap();ex=setF(sh,r,f,v);save();draw()}else fxSync();return ex}
 document.addEventListener('focusin',e=>{const x=e.target;if(x&&(x.tagName=='INPUT'||x.tagName=='TEXTAREA')){x.setAttribute('autocomplete','off');x.setAttribute('data-lpignore','true');x.setAttribute('data-form-type','other');x.setAttribute('data-1p-ignore','true');if(!x.name)x.name='f'+Math.random().toString(36).slice(2,8)}},true);
 $('#ei').onfocus=()=>{if(!ED&&SL)ED={r:SL.r1,c:SL.c1,sh:S.tab};document.body.classList.add('ed');handles();setTimeout(revealCell,120);setTimeout(revealCell,450)};
 $('#ei').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('#ei')){document.body.classList.remove('ed');if(ED)commitEdit();setTimeout(handles,60)}},150);
@@ -1507,12 +1554,18 @@ function selPop(){if(!chk.size)return;
    L.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{p.style.display='none';jumpTo(+b.dataset.v)});
    L.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{chk.delete(+b.dataset.d);rend();syncRows();barRefresh()})};
   rend();p.querySelector('#sx').onclick=()=>{chk.clear();p.style.display='none';list()};p.querySelector('#so').onclick=()=>{p.style.display='none'}})}
-(()=>{let DS=null,raf=0,sup=0;
- const idAt=y=>{const rs=[...M.querySelectorAll('tr.r3')];if(!rs.length)return null;const top=M.getBoundingClientRect().top+40;let best=null;for(const tr of rs){const r=tr.getBoundingClientRect();if(r.bottom<=top)continue;best=tr;if(y<r.bottom)break}if(!best)best=rs[rs.length-1];return+best.dataset.k};
+/* TỰ CUỘN KHI KÉO RA MÉP: tính theo THỜI GIAN (px/giây), không theo khung hình (máy 120Hz sẽ nhanh gấp đôi).
+   sâu = ngón tay lấn vào vùng mép bao nhiêu px. Vừa chạm vùng thì rất chậm; càng sâu, giữ càng lâu thì nhanh dần, tối đa EDGE_MAX. */
+const EDGE=48,EDGE_MIN=60,EDGE_MAX=420;
+function edgeScroll(){let acc=0,last=0,since=0,dir=0;return(depth,sign)=>{const now=performance.now(),dt=last?Math.min(50,now-last):16;last=now;
+  if(!sign||depth<=0){acc=0;since=0;dir=0;return 0}if(sign!=dir){dir=sign;since=now;acc=0}
+  const t=Math.min(1,depth/(EDGE+42)),warm=Math.min(1,.35+(now-since)/1200);acc+=(EDGE_MIN+(EDGE_MAX-EDGE_MIN)*t*t)*warm*dt/1000;const n=Math.floor(acc);acc-=n;return n*sign}}
+(()=>{let DS=null,raf=0,sup=0,ES=edgeScroll();
+ const idAt=y=>{y=Math.min(y,M.getBoundingClientRect().bottom-2);/* ngón xuống thanh dưới không được tick dòng đang khuất */const rs=[...M.querySelectorAll('tr.r3')];if(!rs.length)return null;const top=M.getBoundingClientRect().top+40;let best=null;for(const tr of rs){const r=tr.getBoundingClientRect();if(r.bottom<=top)continue;best=tr;if(y<r.bottom)break}if(!best)best=rs[rs.length-1];return+best.dataset.k};
  const apply=()=>{if(!DS||DS.cur==null)return;const a=DS.pos.get(DS.k),b=DS.pos.get(DS.cur);if(a==null||b==null)return;const lo=Math.min(a,b),hi=Math.max(a,b);chk.clear();DS.base.forEach(k=>chk.add(k));for(let j=lo;j<=hi;j++){const e=LF[j];if(e&&!e.h)DS.on?chk.add(e.id):chk.delete(e.id)}syncRows()};
- const loop=()=>{raf=0;if(!DS||!DS.mv)return;const mr=M.getBoundingClientRect();let v=0;if(DS.y<mr.top+70)v=-Math.min(26,(mr.top+70-DS.y)/3+4);else if(DS.y>mr.bottom-60)v=Math.min(26,(DS.y-(mr.bottom-60))/3+4);if(v)M.scrollTop+=v;DS.cur=idAt(DS.y);apply();raf=requestAnimationFrame(loop)};
+ const loop=()=>{raf=0;if(!DS||!DS.mv)return;const mr=M.getBoundingClientRect();const up=mr.top+hdrH()+EDGE-DS.y,dn=DS.y-(mr.bottom-EDGE),v=up>0?ES(up,-1):dn>0?ES(dn,1):ES(0,0);if(v)M.scrollTop+=v;DS.cur=idAt(DS.y);apply();raf=requestAnimationFrame(loop)};
  M.addEventListener('pointerdown',e=>{if(S.tab!='Sheet3'||(KQ&&!KP)||(e.pointerType=='mouse'&&e.button))return;const td=e.target.closest&&e.target.closest('tr.r3 td:nth-child(-n+2)');if(!td)return;const k=+td.parentNode.dataset.k,pos=new Map();LF.forEach((x,i)=>{if(!x.h)pos.set(x.id,i)});DS={k,cur:k,pid:e.pointerId,sx:e.clientX,sy:e.clientY,y:e.clientY,on:!chk.has(k),base:new Set(chk),pos,mv:0}});
- M.addEventListener('pointermove',e=>{if(!DS||e.pointerId!=DS.pid)return;DS.y=e.clientY;if(!DS.mv){if(Math.abs(e.clientY-DS.sy)<9)return;DS.mv=1;try{M.setPointerCapture(e.pointerId)}catch(x){}raf=requestAnimationFrame(loop)}DS.cur=idAt(DS.y);apply()});
+ M.addEventListener('pointermove',e=>{if(!DS||e.pointerId!=DS.pid)return;DS.y=e.clientY;if(!DS.mv){if(Math.abs(e.clientY-DS.sy)<9)return;DS.mv=1;ES=edgeScroll();try{M.setPointerCapture(e.pointerId)}catch(x){}raf=requestAnimationFrame(loop)}DS.cur=idAt(DS.y);apply()});
  const end=e=>{if(!DS||e.pointerId!=DS.pid)return;const m=DS.mv;DS=null;if(m){sup=Date.now();barRefresh();trayRefresh()}};
  M.addEventListener('pointerup',end);M.addEventListener('pointercancel',end);
  M.addEventListener('click',e=>{if(sup&&Date.now()-sup<500){e.stopPropagation();e.preventDefault();sup=0}},true)})();
@@ -1655,7 +1708,7 @@ const DRAFT0=(()=>{try{return JSON.parse(LS.draft||'null')}catch(e){return null}
 workBoot().then(async rec=>{uiRestore();UIR=1;const d=rec?(()=>{try{return JSON.parse(LS.draft||'null')}catch(e){return null}})():DRAFT0;
  if(D.list.length){draw();draftApply(d);delete LS.draft;load()}else{await load();draftApply(d);delete LS.draft}
  if(rec)msg('Đã khôi phục bảng đang làm từ bản dự phòng')});
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const V='20261129b';let fresh=true;try{fresh=LS.appv===V;if(!fresh){LS.appv=V;fresh=LS.appv!==V}}catch(e){}
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const V='20261129g';let fresh=true;try{fresh=LS.appv===V;if(!fresh){LS.appv=V;fresh=LS.appv!==V}}catch(e){}
  if(!fresh)navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):0).catch(()=>{}).then(()=>location.reload());
  else navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 </script></body></html>
