@@ -52,6 +52,7 @@
    - Thứ tự gợi ý: tăng → giảm → tên liên quan → dòng giá khác của mã vừa nhập. Mã nhiều dòng giá: mỗi dòng 1 gợi ý (viền cam, giá, ngày, 1/2), chạm dòng nào là lấy đúng dòng đó, không hỏi lại.
    - Gõ tay mã nhiều giá rồi Enter thì app vẫn phải hỏi.
    - Tự cuộn khi kéo ra mép tính theo thời gian (edgeScroll), không theo khung hình; không tick / chọn dòng đang khuất.
+16. GHÉP TÊN KHI IN (A3, A4): mỗi bảng tối đa 10 dòng; đẹp nhất 1 / 2 / 4 dòng. Chi tiết và các ngưỡng ở khối chú thích trước FIT_KEEP. Đổi ngưỡng phải thử lại đủ các trường hợp M = 1..13 với N <= 10 và N > 10.
 =================================================================
 -->
 <html lang="vi"><head><meta charset="utf-8">
@@ -174,7 +175,7 @@ tr.df td{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}tr
 .ch.sdirty{background:#d9780b;color:#fff;border-color:#d9780b;font-weight:700}
 .xtb summary{display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;cursor:pointer;min-height:34px}.xtb summary::-webkit-details-marker{display:none}.xtb .l b,.xtb .r b{display:block;font-size:15.5px}.xtb .l small{display:block;font-size:12px;color:#1d8a63;margin-top:1px}.xtb .r{text-align:right;flex:none}.xtb em{font-style:normal;font-size:12px;color:var(--mut)}.xtb[open]>summary{border-bottom:1px solid var(--bd);padding-bottom:7px;margin-bottom:6px}.xtb.chg{border-color:#d9780b}.xtb.chg .l small{color:#c2610a}.xo small.tg{color:#1d8a63;font-weight:700}
 .xmn{font-size:13px;font-weight:600;color:#1d8a63;background:#1d8a6314;border-radius:10px;padding:8px 11px;margin-bottom:9px}.xmn.chg{color:#c2610a;background:#d9780b18}
-.xauto.over{background:#d9780b18}.xauto.kept summary{color:#1d8a63}.xauto{flex:none;padding:7px 12px;font-size:12.5px;background:#1d8a6316;border-bottom:1px solid var(--bd);max-height:35vh;overflow:auto}.xauto>b{margin-right:8px}.xauto summary{padding:3px 0;color:#c2610a;font-weight:600}.xauto details>div{padding:4px 0;border-top:1px solid var(--bd)}
+.xauto.over{background:#d9780b18}.xauto.fit summary{color:#1d6f5a}.xauto.fit.over summary{color:#c2610a}.xauto.kept summary{color:#1d8a63}.xauto{flex:none;padding:7px 12px;font-size:12.5px;background:#1d8a6316;border-bottom:1px solid var(--bd);max-height:35vh;overflow:auto}.xauto>b{margin-right:8px}.xauto summary{padding:3px 0;color:#c2610a;font-weight:600}.xauto details>div{padding:4px 0;border-top:1px solid var(--bd)}
 #pv .pvf button:disabled{opacity:.4}
 #pv{display:none;position:fixed;inset:0;z-index:40;background:var(--bg);flex-direction:column;padding-top:env(safe-area-inset-top)}
 .pvh{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--bd)}.pvt2{display:flex;gap:2px;padding:0 10px;border-top:1px solid var(--bd);background:var(--hd)}.pvt2 button{flex:none;min-width:64px;border-radius:0 0 8px 8px;border:1px solid var(--bd);border-top:0;background:var(--hd);color:var(--fg);padding:7px 14px;font-weight:600}.pvt2 button.on1{background:#fff;color:var(--tc);border-bottom:3px solid var(--tc)}.pvb{flex:1;overflow:auto;background:#e9ecea}.pvz{min-width:42px;text-align:center;font-size:12.5px}.pvs{flex:1;align-self:center;color:var(--mut);font-size:12.5px}
@@ -447,7 +448,37 @@ function clusters(R,sh,flagMode){const out=[];let i=0;
     const flush=()=>{if(cur.length>1){const nm=mergeNames(cur.map(x=>names[x]));if(nm)out.push({ix:cur.map(x=>c.ix[x]),name:nm})}cur=[]};
     names.forEach((n,x)=>{if(!cur.length){cur=[x];return}const m=mergeNames(cur.concat([x]).map(y=>names[y]));if(m&&m.length<=MAXL())cur.push(x);else{flush();cur=[x]}});flush()})});i=j}
  return out}
-function plan(R,sh){const P=R.map(()=>({}));clusters(R,sh,true).forEach(c=>{P[c.ix[0]]={name:c.name,n:c.ix.length};c.ix.slice(1).forEach(k=>{P[k]={abs:c.ix[0]}})});return P}
+/* ===== GHÉP TÊN THEO SỐ DÒNG CỦA 1 BẢNG IN (chỉ A3, A4; chỉ khi Xem trước / Xuất, XFIT=true; bảng trong app giữ nguyên) =====
+   N = số mã của bảng, M = số dòng khi ghép tên hết mức. Bảng = các dòng liền nhau trong trang SẮP IN (bảng tách theo đợt tính riêng).
+   - M = 1, 2, 4: giữ ghép.   - M = 3 (N >= 4): tách bớt cho đủ 4.
+   - M = 5..10 và N <= 10: KHÔNG ghép, bung từng mã.
+   - M = 5..10 và N > 10: tách bớt cho đủ 10 dòng, chia nhóm lớn nhất thành 2 phần đều nhau, tên 2 phần vẫn phải ghép được.
+   - M > 10: giữ ghép hết mức và CẢNH BÁO để người dùng tự chia (app không tự chia bảng).
+   - Bảng người dùng đã chỉnh ghép tên bằng tay (sửa tên r.ed.ten, tách / gỡ / tắt ghép r.nm): giữ như đã làm, chỉ cảnh báo nếu > 10 dòng. */
+const FIT_KEEP=4,FIT_MAX=10;let XFIT=false,XLOG=[];
+/* cắt 1 nhóm ghép thành 2 đoạn liền nhau: ưu tiên đều nhau, rồi tên ngắn nhất; null = không cắt được hợp lệ */
+function fitCut(R,g){let best=null;const nameOf=ix=>{if(ix.length<2)return'';const m=mergeNames(ix.map(k=>String(R[k].e.ten)));return m&&m.length<=MAXL()?m:null};
+ for(let c=1;c<g.ix.length;c++){const A=g.ix.slice(0,c),B=g.ix.slice(c),a=nameOf(A),b=nameOf(B);if(a===null||b===null)continue;
+  const sc=[Math.max(A.length,B.length),(a||String(R[A[0]].e.ten)).length+(b||String(R[B[0]].e.ten)).length];
+  if(!best||cmpS(sc,best.sc)<0)best={sc,parts:[{ix:A,name:a},{ix:B,name:b}].filter(x=>x.ix.length>1)}}
+ return best&&best.parts}
+function fitSplit(R,groups,lines,target){let G=groups.slice();
+ while(lines<target){const order=G.slice().sort((a,b)=>b.ix.length-a.ix.length||b.name.length-a.name.length||a.ix[0]-b.ix[0]);let done=false;
+  for(const g of order){const parts=fitCut(R,g);if(parts){G.splice(G.indexOf(g),1,...parts);lines++;done=true;break}}
+  if(!done){/* không cắt đôi được: bung hẳn 1 nhóm nếu vẫn không vượt mức */const g=order.find(g=>lines+g.ix.length-1<=target);if(!g)break;G.splice(G.indexOf(g),1);lines+=g.ix.length-1}}
+ return{G,lines}}
+function fitBoards(R,sh,all){let out=[],i=0;
+ while(i<R.length){if(!R[i].sku){i++;continue}let j=i;while(j<R.length&&R[j].sku)j++;
+  const N=j-i,mine=all.filter(c=>c.ix[0]>=i&&c.ix[0]<j),M=N-mine.reduce((n,c)=>n+c.ix.length-1,0),rows=R.slice(i,j),manual=rows.some(r=>r.nm||(r.ed&&r.ed.ten));
+  let G=mine,lines=M,how='';
+  if(!manual){
+   if(M>=FIT_KEEP+1&&M<=FIT_MAX&&N<=FIT_MAX){if(mine.length){G=[];lines=N;how='all'}}
+   else{const target=M==3&&N>=FIT_KEEP?FIT_KEEP:M>FIT_KEEP&&M<FIT_MAX&&N>FIT_MAX?FIT_MAX:0;
+    if(target){const x=fitSplit(R,mine,M,target);G=x.G;lines=x.lines;if(lines!=M)how='split'}}}
+  const over=lines>FIT_MAX;if(how||over||(manual&&lines>FIT_KEEP&&mine.length))XLOG.push({sh,skus:rows.map(r=>r.sku),n:N,m:M,lines,how,manual,over});
+  out=out.concat(G);i=j}
+ return out}
+function plan(R,sh){const P=R.map(()=>({}));let cl=clusters(R,sh,true);if(XFIT&&sh!='A6')cl=fitBoards(R,sh,cl);cl.forEach(c=>{P[c.ix[0]]={name:c.name,n:c.ix.length};c.ix.slice(1).forEach(k=>{P[k]={abs:c.ix[0]}})});return P}
 function grp(R,sh,P){P=P||[];const o=[];let i=0;while(i<R.length){if(!R[i].sku){o[i]={};i++;continue}
  let j=i;while(j<R.length&&R[j].sku)j++;const idx=[];for(let k=i;k<j;k++)if(!(P[k]&&P[k].abs!==undefined))idx.push(k);
  const n=idx.length,vs=new Set();idx.forEach(k=>{const v=vk(R[k].e);if(v)vs.add(v)});
@@ -718,7 +749,11 @@ const xPlanAll=()=>{['A3','A4','A6'].forEach(xPlan);/* lượt 1: ghi nhận h�
 const xMissing=P=>P.qs.filter(q=>q.req&&!q.val).length;
 /* các mã bạn đổi giá khác với giá trong bảng (chỉ áp cho file) */
 const xOver=P=>P.qs.filter(q=>q.type=='tab'&&q.val!=q.mine).map(q=>({sku:q.sku,mine:q.mine,from:q.opts[0][1],to:q.opts.find(o=>o[0]==q.val),at:['A3','A4','A6'].filter(sh=>xPlan(sh).qs.some(x=>x.key==q.key)).join(', ')}));
-function aRows(sh){const P=xPlan(sh),keep=S[sh];S[sh]=P.rows;try{return aRows0(sh)}finally{S[sh]=keep;if(S.tab!='Sheet3')mkVal(S.tab)}}
+function aRows(sh){const P=xPlan(sh),keep=S[sh];S[sh]=P.rows;XFIT=true;XLOG=XLOG.filter(x=>x.sh!=sh);try{return aRows0(sh)}finally{XFIT=false;S[sh]=keep;if(S.tab!='Sheet3')mkVal(S.tab)}}
+/* báo ở màn xem trước: ghép tên đã được xử lý thế nào, bảng nào còn quá 10 dòng */
+function xFitBanner(){['A3','A4'].forEach(aRows);if(!XLOG.length)return'';const L=XLOG.slice().sort((a,b)=>b.over-a.over||a.sh.localeCompare(b.sh)),ov=L.filter(x=>x.over).length;
+ const say=x=>x.over?'⚠ Còn '+x.lines+' dòng, quá '+FIT_MAX+'. Bạn tách bảng này giúp':x.manual?'Giữ như bạn đã chỉnh: '+x.lines+' dòng':x.how=='all'?(x.m<x.n?'Ghép được '+x.m+' dòng, nên in đủ từng mã: '+x.lines+' dòng':'In từng mã'):'Ghép được '+x.m+' dòng, tách bớt thành '+x.lines+' dòng';
+ return'<div class="xauto fit'+(ov?' over':'')+'"><details><summary>'+(ov?'⚠ '+ov+' bảng quá '+FIT_MAX+' dòng · chạm để xem':'Số dòng ghép tên: '+L.length+' bảng · chạm để xem')+'</summary>'+L.map(x=>'<div><small>'+x.sh+' · bảng '+x.n+' mã</small><br><b>'+esc(say(x))+'</b><br><small>'+x.skus.map(esc).join(', ')+'</small></div>').join('')+'</details></div>'}
 function aRows0(sh){const C=STY[sh],R=S[sh],V=mkVal(sh),merges=[];let last=-1;R.forEach((r,i)=>{if(r.sku)last=i});
  const rows=[{r:1,c:Object.entries(C.h).map(([l,h])=>[LT.indexOf(l)+1,h[1],sx(h[0])])}];
  let rc=2,rs=0,re=0;const close=()=>{if(rs&&re>rs)merges.push('M'+rs+':M'+re);rs=0;re=0};
@@ -804,7 +839,7 @@ function xKeptInfo(){const L=new Map(),O=new Set(xOver(xPlanAll()).map(o=>o.sku+
 function xAutoInfo(){const L=new Map(),N=new Set();['A3','A4','A6'].forEach(sh=>{const P=xPlan(sh);P.auto.forEach(a=>L.set(a.sku,a));P.notes.forEach(t=>N.add(t))});return{L:[...L.values()],N:[...N]}}
 function showPreview(){const el=$('#pv'),names=['A3','A4','A6','Sheet3'];if(!names.includes(PVT))PVT='A3';if(['A3','A4','A6'].includes(S.tab))PVT=S.tab;let sx0=0,sy0=0;
  const draw2=()=>{const nb=names.map(n=>'<button data-n="'+n+'" class="'+(n==PVT?'on1':'')+'" style="--tc:'+(TC[n]||'#1d6f5a')+'">'+n+'</button>').join(''),body=pvHtml(PVT),cnt=Math.max(0,(PVT=='Sheet3'?sheet3Rows().rows.length:aRows(PVT).rows.length)-1);
-  el.innerHTML='<div class="pvh"><b>Xem trước file Excel</b><span class="sp"></span>'+(xPlanAll().qs.length?'<button id="pv_q">'+(XMODE=='auto'?'Nâng cao':'Sửa lựa chọn')+'</button>':'')+'<button id="pv_z1">−</button><span class="pvz">'+Math.round(PVZ*100)+'%</span><button id="pv_z2">+</button><button id="pv_x">Đóng</button></div>'+(XMODE=='auto'?(()=>{const I=xAutoInfo(),n=I.L.length+I.N.length;return'<div class="xauto"><b>⚡ Xuất nhanh</b>'+(n?'<details><summary>'+[I.L.length?'Tự chọn giá cho '+I.L.length+' mã':'',I.N.length?I.N.length+' lưu ý':''].filter(Boolean).join(' · ')+' · chạm để kiểm tra</summary>'+I.L.map(a=>'<div><b>'+esc(a.sku)+'</b> → '+esc(a.txt[1])+' <small>đợt '+esc(a.txt[3])+'</small></div>').join('')+I.N.map(t=>'<div>'+esc(t)+'</div>').join('')+'</details>':'<span>đã lấy khoảng ngày chung của từng cụm</span>')+'</div>'})():'')+(()=>{const O=xOver(xPlanAll());return O.length?'<div class="xauto over"><details open><summary>✎ '+O.length+' mã in KHÁC giá trong bảng (bạn đã đổi ở Nâng cao)</summary>'+O.map(o=>'<div><b>'+esc(o.sku)+'</b> bảng đang '+esc(o.from)+' → file in <b>'+esc(o.to[1])+'</b> <small>trang '+o.at+' · đợt '+esc(o.to[3])+'</small></div>').join('')+'</details></div>':''})()+(()=>{const K=xKeptInfo();return K.length?'<div class="xauto kept"><details><summary>✓ '+K.length+' mã in đúng giá đang trong bảng (Sheet3 còn giá khác cùng ngày)</summary>'+K.map(k=>'<div><b>'+esc(k.sku)+'</b> in '+fm(numOf(k.gia))+'đ <small>giá không dùng: '+esc(k.other)+'</small></div>').join('')+'</details></div>':''})()+'<div class="pvb">'+body+'</div><div class="pvt2">'+nb+'</div><div class="pvf"><span class="pvs">'+PVT+' · '+cnt+' dòng'+(PVT!='Sheet3'&&xPlan(PVT).split?' · '+xPlan(PVT).split+' cụm tách đợt (ô xanh dương = khác nhau)':'')+'</span><button class="pri" id="pv_d">⬇ Tải file Excel</button></div>';
+  el.innerHTML='<div class="pvh"><b>Xem trước file Excel</b><span class="sp"></span>'+(xPlanAll().qs.length?'<button id="pv_q">'+(XMODE=='auto'?'Nâng cao':'Sửa lựa chọn')+'</button>':'')+'<button id="pv_z1">−</button><span class="pvz">'+Math.round(PVZ*100)+'%</span><button id="pv_z2">+</button><button id="pv_x">Đóng</button></div>'+(XMODE=='auto'?(()=>{const I=xAutoInfo(),n=I.L.length+I.N.length;return'<div class="xauto"><b>⚡ Xuất nhanh</b>'+(n?'<details><summary>'+[I.L.length?'Tự chọn giá cho '+I.L.length+' mã':'',I.N.length?I.N.length+' lưu ý':''].filter(Boolean).join(' · ')+' · chạm để kiểm tra</summary>'+I.L.map(a=>'<div><b>'+esc(a.sku)+'</b> → '+esc(a.txt[1])+' <small>đợt '+esc(a.txt[3])+'</small></div>').join('')+I.N.map(t=>'<div>'+esc(t)+'</div>').join('')+'</details>':'<span>đã lấy khoảng ngày chung của từng cụm</span>')+'</div>'})():'')+(()=>{const O=xOver(xPlanAll());return O.length?'<div class="xauto over"><details open><summary>✎ '+O.length+' mã in KHÁC giá trong bảng (bạn đã đổi ở Nâng cao)</summary>'+O.map(o=>'<div><b>'+esc(o.sku)+'</b> bảng đang '+esc(o.from)+' → file in <b>'+esc(o.to[1])+'</b> <small>trang '+o.at+' · đợt '+esc(o.to[3])+'</small></div>').join('')+'</details></div>':''})()+(()=>{const K=xKeptInfo();return K.length?'<div class="xauto kept"><details><summary>✓ '+K.length+' mã in đúng giá đang trong bảng (Sheet3 còn giá khác cùng ngày)</summary>'+K.map(k=>'<div><b>'+esc(k.sku)+'</b> in '+fm(numOf(k.gia))+'đ <small>giá không dùng: '+esc(k.other)+'</small></div>').join('')+'</details></div>':''})()+''+xFitBanner()+'<div class="pvb">'+body+'</div><div class="pvt2">'+nb+'</div><div class="pvf"><span class="pvs">'+PVT+' · '+cnt+' dòng'+(PVT!='Sheet3'&&xPlan(PVT).split?' · '+xPlan(PVT).split+' cụm tách đợt (ô xanh dương = khác nhau)':'')+'</span><button class="pri" id="pv_d">⬇ Tải file Excel</button></div>';
   const b=el.querySelector('.pvb');b.scrollLeft=sx0;b.scrollTop=sy0;const keep=()=>{sx0=b.scrollLeft;sy0=b.scrollTop};
   el.querySelectorAll('.pvt2 button').forEach(x=>x.onclick=()=>{PVT=x.dataset.n;sx0=0;sy0=0;draw2()});
   $('#pv_z1').onclick=()=>{keep();PVZ=Math.max(.5,Math.round((PVZ-.1)*10)/10);draw2()};$('#pv_z2').onclick=()=>{keep();PVZ=Math.min(2,Math.round((PVZ+.1)*10)/10);draw2()};
@@ -1708,7 +1743,7 @@ const DRAFT0=(()=>{try{return JSON.parse(LS.draft||'null')}catch(e){return null}
 workBoot().then(async rec=>{uiRestore();UIR=1;const d=rec?(()=>{try{return JSON.parse(LS.draft||'null')}catch(e){return null}})():DRAFT0;
  if(D.list.length){draw();draftApply(d);delete LS.draft;load()}else{await load();draftApply(d);delete LS.draft}
  if(rec)msg('Đã khôi phục bảng đang làm từ bản dự phòng')});
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const V='20261129g';let fresh=true;try{fresh=LS.appv===V;if(!fresh){LS.appv=V;fresh=LS.appv!==V}}catch(e){}
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const V='20261201a';let fresh=true;try{fresh=LS.appv===V;if(!fresh){LS.appv=V;fresh=LS.appv!==V}}catch(e){}
  if(!fresh)navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):0).catch(()=>{}).then(()=>location.reload());
  else navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 </script></body></html>
