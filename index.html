@@ -853,7 +853,7 @@ const BD={FC:'Calibri',FG:'Impact',NCC:26,NCCG:32,TEN:40,GIA:210,TLE:.44,TDVT:.3
  F:{1:1,2:.8,'3A':.62,'3B':.55,4:.55},YT:120,YB:495,YN:500,DO:'DF0029',XAM:'595959',DEN:'000000',SKU_ON:true,SKU_LK:false,LK_MAX:10,LK_FROM:5,
  SIZE:{A3:[1190.55,841.89],A4:[780,540],A6:[95,148]}};
 const bdE=v=>Math.round(v*12700),bdX=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
-function bdCw(ch,font,bold){let w;if(font==BD.FG){w=(ch>='0'&&ch<='9')?.56:(ch=='.'||ch==',')?.27:ch==' '?.2:.55}
+function bdCw(ch,font,bold){let w;if(font==BD.FG){w=(ch>='0'&&ch<='9')?.54:(ch=='.'||ch==',')?.26:ch==' '?.2:.53}
  else if(ch==' ')w=.226;else if(ch>='0'&&ch<='9')w=.507;else if('ilj.,:;\'!|tfr()'.includes(ch))w=.3;else if('mwMW@'.includes(ch))w=.76;else if(ch!==ch.toLowerCase())w=.6;else w=.49;
  return w*(bold&&font!=BD.FG?1.05:1)*1.03}
 const bdTw=(s,sz,font,bold)=>{let w=0;for(const ch of String(s))w+=bdCw(ch,font,bold);return w*sz};
@@ -883,77 +883,94 @@ function bdTach(v){v=Math.round(v);if(v>=1000){const n=Math.floor(v/1000);return
 function bdGia(it,k){let lon=0,cu=0;if(k==1||k==2){if(it.gk>0&&(it.gb<=0||it.gk<it.gb)){lon=it.gk;if(it.gb>it.gk)cu=it.gb}else if(it.gb>0)lon=it.gb;else lon=it.gk}else lon=it.gb>0?it.gb:it.gk;return[lon,cu]}
 function bdKieu(items,i0,m,lk){let km=false,giam=false;for(let k=i0;k<i0+m;k++){const t=items[k];if(t.km)km=true;if(t.gk>0&&t.gb>0&&t.gk!=t.gb)giam=true}
  if(lk)return giam?1:4;if(km)return giam?2:3;return giam?1:4}
-/* ---------- vẽ 1 ô (trả về mảng hình hoặc null nếu tràn) ---------- */
-function bdO(S,r,it,kind,coNcc,coNgay,coSku,f,gs,ep){const pad=6,cw=r.W-2*pad,sh=[],yMax0=r.Y+r.H-pad;let y=r.Y+pad,band=0;const LH=1.22;
- if(coSku&&it.sku){const sz=BD.SKU*gs,w=bdTw(it.sku,sz,BD.FC),h=LH*sz;sh.push(bdTb(S,'Sku',r.X+r.W-w-4,r.Y+r.H-h-2,w+2,h,[bdPara([{t:it.sku,sz,c:BD.XAM}],1)],false));band=h+2}
- if(coNgay&&it.ngay){const sz=BD.NGAY*f,h=LH*sz*bdWrap(it.ngay,sz,BD.FC,false,cw).n;sh.push(bdTb(S,'Ngay',r.X+pad,r.Y+r.H-h-2,cw,h,[bdPara([{t:it.ngay,sz,i:1}],2)],true));band=Math.max(band,h+2)}
- const yMax=yMax0-band;
- if(coNcc&&it.ncc){const a=BD.NCC*f,b=BD.NCCG*f,lb='Nhãn hiệu: ',w=bdTw(lb,a,BD.FC,true)+bdTw(it.ncc,b,BD.FC,true),h=LH*b;
-  sh.push(bdTb(S,'Ncc',r.X+pad,y,cw,h,[bdPara([{t:lb,sz:a,b:1,u:1},{t:it.ncc,sz:b,b:1,c:BD.DO}],2)],true));y+=h*Math.max(1,Math.ceil(w/cw))+2*f}
- if(it.ten){const sz=BD.TEN*f,W=bdWrap(it.ten,sz,BD.FC,false,cw),h=LH*sz*W.n;sh.push(bdTb(S,'Ten',r.X+pad,y,cw,h,[bdPara([{t:it.ten,sz}],2)],true));y+=h+2*f}
- const[lon,cu]=bdGia(it,kind);if(lon>0)y+=.03*BD.GIA*f;
- if(lon>0){const[sI,sD]=bdTach(lon),cS=BD.GIA*f,cD=cS*BD.TLE,cU=cS*BD.TDVT,cO=cS*BD.TCU,wI=bdTw(sI,cS,BD.FG),wD=sD?bdTw(sD,cD,BD.FG):0,
-   sU=it.dvt?'đ/'+it.dvt:'đ',wU=bdTw(sU,cU,BD.FC,true),sO=cu>0?bdCham(cu)+'đ':'',wO=cu>0?bdTw(sO,cO,BD.FC,true):0;
-  const colW=Math.max(wD,wU,wO),gap=cS*.04,tong=wI+gap+colW;if(tong>cw&&!ep)return null;
-  let x0=r.X+pad+(cw-tong)/2;if(x0<r.X)x0=r.X;const colL=x0+wI+gap;
-  sh.push(bdTb(S,'GiaNguyen',x0,y-.22*cS,wI+2,LH*cS,[bdPara([{t:sI,sz:cS,f:BD.FG}],1)],false));
-  let yCuoi=y+.79*cS,yCot=y;
-  if(sD){sh.push(bdTb(S,'GiaLe',colL+(colW-wD)/2,y-.22*cD,wD+2,LH*cD,[bdPara([{t:sD,sz:cD,f:BD.FG,u:1}],1)],false));yCot=y+.93*cD}
-  {const t=yCot-.2*cU;sh.push(bdTb(S,'Dvt',colL+(colW-wU)/2,t,wU+2,LH*cU,[bdPara([{t:sU,sz:cU,b:1}],1)],false));yCot=t+1.05*cU}
-  if(sO){const t=yCot-.2*cO;sh.push(bdTb(S,'GiaCu',colL+(colW-wO)/2,t,wO+2,LH*cO,[bdPara([{t:sO,sz:cO,b:1,st:1}],1)],false));yCot=t+1.15*cO}
-  y=Math.max(yCuoi,yCot)+4*f}
- if((kind==2||kind==3)&&it.km){const sz=BD.KM*f,h=LH*sz*bdWrap(it.km,sz,BD.FC,true,cw).n;sh.push(bdTb(S,'KM',r.X+pad,y,cw,h,[bdPara([{t:it.km,sz,b:1,i:1}],2)],true));y+=h+2*f}
- if(y>yMax+1&&!ep)return null;return sh}
-function bdOFit(S,r,it,kind,coNcc,coNgay,coSku,gs){let g=1;for(let k=0;k<14;k++){const s=bdO(S,r,it,kind,coNcc,coNgay,coSku,r.F*gs*g,gs,false);if(s)return s;g*=.92}return bdO(S,r,it,kind,coNcc,coNgay,coSku,r.F*gs*g,gs,true)}
-function bdBrands(items,i0,m,sep){const seen={},o=[];for(let k=i0;k<i0+m;k++){const b=items[k].ncc.trim(),q=b.toLowerCase();if(b&&!seen[q]){seen[q]=1;o.push(b)}}return o.join(sep)}
-/* A6 = thẻ nhỏ đứng 95 x 148 pt (đúng như macro cũ), cỡ chữ cố định, vùng nội dung y 53 -> 112, ngày ở y 113 */
-function bdA6(S,it,kind){const W=95,LH=1.22,sh=[],[lon,cu]=bdGia(it,kind);let y=54;
- if(it.ncc){const a=5,b=5.5,lb='Nhãn hiệu: ',w=bdTw(lb,a,BD.FC,true)+bdTw(it.ncc,b,BD.FC,true),h=LH*b*Math.max(1,Math.ceil(w/(W-4)));sh.push(bdTb(S,'Ncc',2,y,W-4,h,[bdPara([{t:lb,sz:a,b:1,u:1},{t:it.ncc,sz:b,b:1,c:BD.DO}],2)],true));y+=h+1}
- if(it.ten){const sz=5,n=bdWrap(it.ten,sz,BD.FC,false,W-6).n,h=LH*sz*n;sh.push(bdTb(S,'Ten',3,y,W-6,h,[bdPara([{t:it.ten,sz}],2)],true));y+=h+1.5}
- const y0=y;let kmH=0;if((kind==2||kind==3)&&it.km){kmH=LH*5*bdWrap(it.km,5,BD.FC,true,W-4).n}
- if(lon>0){const[sI,sD]=bdTach(lon),sU=it.dvt?'đ/'+it.dvt:'đ',sO=cu>0?bdCham(cu)+'đ':'';let cS=32,L;
-  for(;cS>=12;cS-=.5){const cD=cS*.53,wI=bdTw(sI,cS,BD.FG),wD=sD?bdTw(sD,cD,BD.FG):0,wU=bdTw(sU,8,BD.FC,true),wO=sO?bdTw(sO,7,BD.FC,true):0,colW=Math.max(wD,wU,wO),gap=cS*.03;
-   let yCot=y0,yC=y0+.79*cS;if(sD)yCot=y0+.93*cD;yCot=yCot-.2*8+1.05*8;if(sO)yCot=yCot-.2*7+1.15*7;const yEnd=Math.max(yC,yCot)+2+kmH;
-   L={cD,wI,wD,wU,wO,colW,gap,yCuoi:Math.max(yC,yCot)};if(wI+gap+colW<=W-4&&yEnd<=112)break}
-  const{cD,wI,wD,wU,wO,colW,gap}=L,tong=wI+gap+colW,x0=(W-tong)/2,colL=x0+wI+gap;
-  sh.push(bdTb(S,'GiaNguyen',x0,y0-.22*cS,wI+2,LH*cS,[bdPara([{t:sI,sz:cS,f:BD.FG}],1)],false));let yCot=y0;
-  if(sD){sh.push(bdTb(S,'GiaLe',colL+(colW-wD)/2,y0-.22*cD,wD+2,LH*cD,[bdPara([{t:sD,sz:cD,f:BD.FG,u:1}],1)],false));yCot=y0+.93*cD}
-  {const t=yCot-1.6;sh.push(bdTb(S,'Dvt',colL+(colW-wU)/2,t,wU+2,LH*8,[bdPara([{t:sU,sz:8,b:1}],1)],false));yCot=t+8.4}
-  if(sO){const t=yCot-1.4;sh.push(bdTb(S,'GiaCu',colL+(colW-wO)/2,t,wO+2,LH*7,[bdPara([{t:sO,sz:7,b:1,st:1}],1)],false));yCot=t+8.05}
-  y=Math.max(y0+.79*cS,yCot)+2}
- if(kmH){sh.push(bdTb(S,'KM',2,y,W-4,kmH,[bdPara([{t:it.km,sz:5,b:1,i:1}],2)],true))}
- if(it.ngay)sh.push(bdTb(S,'Ngay',0,113,W,LH*3.5*bdWrap(it.ngay,3.5,BD.FC,false,W).n,[bdPara([{t:it.ngay,sz:3.5,i:1}],2)],true));
+/* ---------- vẽ 1 ô: bộ tối ưu tự động ----------
+   Chọn cỡ chữ giá lớn nhất vừa chiều ngang, rồi cỡ chữ tên/khuyến mãi lớn nhất vừa chiều cao,
+   phần trống còn lại chia đều giữa các dòng (chữ không dính nhau, không để trống một cục). */
+function bdPrice(it,kind,cS,B){const[lon,cu]=bdGia(it,kind);if(!(lon>0))return null;const[sI,sD]=bdTach(lon),cD=cS*B.tle,cU=cS*B.tdvt,cO=cS*B.tcu,
+ sU=it.dvt?'đ/'+it.dvt:'đ',sO=cu>0?bdCham(cu)+'đ':'',wI=bdTw(sI,cS,BD.FG),wD=sD?bdTw(sD,cD,BD.FG):0,wU=bdTw(sU,cU,BD.FC,true),wO=sO?bdTw(sO,cO,BD.FC,true):0,
+ colW=Math.max(wD,wU,wO),gap=cS*.03;let yCot=sD?.93*cD:0;const tU=yCot-.08*cU;yCot=tU+1.1*cU;let tO=0;if(sO){tO=yCot-.08*cO;yCot=tO+1.18*cO}
+ const off=.07*cS;return{sI,sD,sU,sO,cS,cD,cU,cO,wI,wD,wU,wO,colW,gap,off,tong:wI+gap+colW,tU:tU+off,tO:tO+off,hP:Math.max(.79*cS,yCot)+off}}
+function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn hiệu: ',n=its.length,cw=rs[0].W-2*pad;let band=0;
+ its.forEach((it,k)=>{const r=rs[k];
+  if(o.coSku&&it.sku&&B.sku){const sz=B.sku,w=bdTw(it.sku,sz,BD.FC),h=LH*sz;sh.push(bdTb(S,'Sku',r.X+r.W-w-4,r.Y+r.H-h-2,w+2,h,[bdPara([{t:it.sku,sz,c:BD.XAM}],1)],false));band=Math.max(band,h+2)}
+  if(o.coNgay&&it.ngay&&B.ngay){const sz=B.ngay,h=LH*sz*bdWrap(it.ngay,sz,BD.FC,false,cw).n;sh.push(bdTb(S,'Ngay',r.X+pad,r.Y+r.H-h-2,cw,h,[bdPara([{t:it.ngay,sz,i:1}],2)],true));band=Math.max(band,h+2)}});
+ const top=rs[0].Y+pad,H=rs[0].Y+rs[0].H-pad-band-top,u=its.map(it=>bdPrice(it,kind,1,B)),anyP=u.some(Boolean);
+ const hasKm=it=>(kind==2||kind==3)&&it.km;
+ const meas=(cS,st)=>{const slots=[],per=its.map(()=>({}));let hN=0,hT=0,hG=0,hK=0;
+  its.forEach((it,k)=>{
+   if(o.coNcc&&it.ncc){const a=B.ncc*st,b=B.nccg*st,w=bdTw(lbl,a,BD.FC,true)+bdTw(it.ncc,b,BD.FC,true),h=LH*b*Math.max(1,Math.ceil(w/cw));per[k].ncc={h,a,b};hN=Math.max(hN,h)}
+   if(it.ten){const sz=B.ten*st,h=LH*sz*bdWrap(it.ten,sz,BD.FC,false,cw).n;per[k].ten={h,sz};hT=Math.max(hT,h)}
+   if(u[k]){const P=bdPrice(it,kind,cS,B);per[k].gia={h:P.hP,P};hG=Math.max(hG,P.hP)}
+   if(hasKm(it)){const sz=B.km*st,h=LH*sz*bdWrap(it.km,sz,BD.FC,true,cw).n;per[k].km={h,sz};hK=Math.max(hK,h)}});
+  [['ncc',hN],['ten',hT],['gia',hG],['km',hK]].forEach(([k,h])=>{if(h>0)slots.push({k,h})});
+  const gm=Math.max(1.5,.06*(anyP?cS:B.ten*st*3));let tot=0;slots.forEach(x=>tot+=x.h);tot+=gm*Math.max(0,slots.length-1);return{slots,per,tot,gm}};
+ let cS=0;if(anyP){cS=Math.min(...u.map((x,k)=>x?Math.min(.94*cw/x.tong,B.gia*B.gmax,.62*H/x.hP):1e9))}
+ let st=.3;
+ for(let g=0;g<80;g++){let hi=anyP?Math.min(2.6,.26*cS/B.ten,.2*cS/B.km,.2*cS/B.nccg):2.6,lo=.25;
+  if(meas(cS,lo).tot>H&&anyP&&cS>4){cS*=.95;continue}
+  if(hi<lo)hi=lo;for(let q=0;q<26;q++){const mid=(lo+hi)/2;if(meas(cS,mid).tot<=H)lo=mid;else hi=mid}st=lo;break}
+ const M=meas(cS,st),slack=Math.max(0,H-M.tot),ns=M.slots.length,cap=.45*(anyP?cS:B.ten*st*2),ex=Math.min(slack/(ns+1),cap),rest=slack-ex*(ns+1);
+ const ys={};let y=top+rest/2+ex;M.slots.forEach(x=>{ys[x.k]=y;y+=x.h+M.gm+ex});
+ its.forEach((it,k)=>{const r=rs[k],pe=M.per[k];
+  if(pe.ncc)sh.push(bdTb(S,'Ncc',r.X+pad,ys.ncc,cw,pe.ncc.h,[bdPara([{t:lbl,sz:pe.ncc.a,b:1,u:1},{t:it.ncc,sz:pe.ncc.b,b:1,c:BD.DO}],2)],true));
+  if(pe.ten)sh.push(bdTb(S,'Ten',r.X+pad,ys.ten,cw,pe.ten.h,[bdPara([{t:it.ten,sz:pe.ten.sz}],2)],true));
+  if(pe.km)sh.push(bdTb(S,'KM',r.X+pad,ys.km,cw,pe.km.h,[bdPara([{t:it.km,sz:pe.km.sz,b:1,i:1}],2)],true));
+  if(pe.gia){const P=pe.gia.P,yy=ys.gia,x0=Math.max(r.X,r.X+pad+(cw-P.tong)/2),colL=x0+P.wI+P.gap,bw=P.wI*1.7,cw2=P.colW*1.6,cx2=colL+P.colW/2-cw2/2;
+   sh.push(bdTb(S,'GiaNguyen',x0+P.wI-bw,yy+P.off-.22*P.cS,bw,LH*P.cS,[bdPara([{t:P.sI,sz:P.cS,f:BD.FG}],3)],true));
+   if(P.sD)sh.push(bdTb(S,'GiaLe',colL,yy+P.off-.22*P.cD,cw2,LH*P.cD,[bdPara([{t:P.sD,sz:P.cD,f:BD.FG,u:1}],1)],true));
+   sh.push(bdTb(S,'Dvt',cx2,yy+P.tU,cw2,LH*P.cU,[bdPara([{t:P.sU,sz:P.cU,b:1}],2)],true));
+   if(P.sO)sh.push(bdTb(S,'GiaCu',cx2,yy+P.tO,cw2,LH*P.cO,[bdPara([{t:P.sO,sz:P.cO,b:1,st:1}],2)],true))}});
  return sh}
-function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=BD.YT*gs;const yB=BD.YB*gs,sh=[],br=bdBrands(items,i0,m,' / ');let cd=true;
- for(let k=i0+1;k<i0+m;k++)if(items[k].ngay!=items[i0].ngay)cd=false;
- if(br){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:br,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
- for(let k=1;k<=m;k++)bdOFit(S,bdRect(m,k,W,yT,yB),items[i0+k-1],kind,false,!cd,BD.SKU_ON,gs).forEach(x=>sh.push(x));
+function bdCellX(S,r,it,kind,o){return bdGroup(S,[r],[it],kind,o)}
+function bdBrands(items,i0,m,sep){const seen={},o=[];for(let k=i0;k<i0+m;k++){const b=items[k].ncc.trim(),q=b.toLowerCase();if(b&&!seen[q]){seen[q]=1;o.push(b)}}return o.join(sep)}
+/* A6 = thẻ nhỏ đứng 95 x 148 pt (đúng macro cũ): vùng nội dung y 54 -> 111, ngày ở y 113 */
+BD.A6_MODE='dung';BD.A6_SIZE={ngang:[419.53,297.64],dung:[95,148]};
+function bdA6(S,it,kind){
+ if(BD.A6_MODE=='dung'){const B={ncc:4.5,nccg:5.5,ten:5,gia:32,km:5,ngay:0,sku:0,tle:.53,tdvt:.27,tcu:.22,gmax:1.15},sh=bdCellX(S,{X:0,Y:54,W:95,H:57},it,kind,{pad:2,coNcc:true,coNgay:false,coSku:false,B});
+  if(it.ngay)sh.push(bdTb(S,'Ngay',0,113,95,1.22*3.5*bdWrap(it.ngay,3.5,BD.FC,false,95).n,[bdPara([{t:it.ngay,sz:3.5,i:1}],2)],true));return sh}
+ const[W,H]=BD.A6_SIZE.ngang,gs=H/540,ds=BD.NGAY*gs,dh=1.22*ds*(it.ngay?bdWrap(it.ngay,ds,BD.FC,false,W-16).n:0),y0=.455*H,y1=H-dh-10;
+ const B={ncc:BD.TEN*gs*.85,nccg:BD.TEN*gs,ten:BD.TEN*gs,gia:BD.GIA*gs,km:BD.KM*gs,ngay:0,sku:0,tle:BD.TLE,tdvt:BD.TDVT,tcu:BD.TCU,gmax:1.25},
+  sh=bdCellX(S,{X:0,Y:y0,W:W,H:y1-y0},it,kind,{pad:10,coNcc:true,coNgay:false,coSku:false,B});
+ if(it.ngay)sh.push(bdTb(S,'Ngay',8,H-dh-5,W-16,dh,[bdPara([{t:it.ngay,sz:ds,i:1}],2)],true));return sh}
+function bdA6Guides(){const[W,H]=BD.A6_MODE=='dung'?BD.A6_SIZE.dung:BD.A6_SIZE.ngang,g=BD.A6_MODE=='dung'?[[2,52,93,122]]:[[8,.45*H,W-8,H-5]],[l,t,r,b]=g[0],c=n=>'<p15:clr><a:srgbClr val="FF0000"/></p15:clr>',gd=(id,o,pos)=>'<p15:guide id="'+id+'"'+(o?' orient="horz"':'')+' pos="'+Math.round(pos*8)+'" userDrawn="1">'+c()+'</p15:guide>';
+ return'<p:extLst><p:ext uri="{EFAFB233-063F-42B5-8137-9DF3F51BA10A}"><p15:sldGuideLst xmlns:p15="http://schemas.microsoft.com/office/powerpoint/2012/main">'+gd(1,0,l)+gd(2,0,r)+gd(3,1,t)+gd(4,1,b)+'</p15:sldGuideLst></p:ext></p:extLst>'}
+function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=BD.YT*gs;const yB=BD.YB*gs,sh=[];let cn=m>1&&items[i0].ncc!='',cd=true;
+ for(let k=i0+1;k<i0+m;k++){if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;if(items[k].ngay!=items[i0].ngay)cd=false}
+ if(cn){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:items[i0].ncc,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
+ const groups=m<=2?[[1,m]]:m==3?[[1,1],[2,3]]:[[1,2],[3,m]];
+ groups.forEach(([a,b])=>{const rs=[],its=[];for(let k=a;k<=b;k++){rs.push(bdRect(m,k,W,yT,yB));its.push(items[i0+k-1])}
+  const r0=rs[0],B={ncc:BD.TEN*gs*.85,nccg:BD.TEN*gs,ten:BD.TEN*gs,gia:BD.GIA*gs*r0.F,km:BD.KM*gs,ngay:BD.NGAY*gs*Math.max(.6,r0.F),sku:BD.SKU*gs,tle:BD.TLE,tdvt:BD.TDVT,tcu:BD.TCU,gmax:1.25};
+  bdGroup(S,rs,its,kind,{pad:6*gs,coNcc:!cn,coNgay:!cd,coSku:BD.SKU_ON,B}).forEach(x=>sh.push(x))});
  bdLines(S,m,m,W,yT,yB,gs).forEach(x=>sh.push(x));
  if(cd&&items[i0].ngay){const sz=BD.NGAY*gs;sh.push(bdTb(S,'NgayChung',0,BD.YN*gs,W,1.22*sz*bdWrap(items[i0].ngay,sz,BD.FC,false,W).n,[bdPara([{t:items[i0].ngay,sz,i:1}],2)],true))}
  return sh}
 /* ---------- bảng liệt kê (bảng PowerPoint thật) ---------- */
-function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL=30*gs,tw=W-2*xL,sh=[],hai=kind==1,sku=BD.SKU_LK;
- let cn=true;for(let k=i0+1;k<i0+m;k++)if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;
- const fS=sku?.1:0,fG=hai?.2:.24,fK=hai?.22:0,fT=1-fS-fG-fK;let yB0=yT+6*gs;
- const br=bdBrands(items,i0,m,'/');if(br)sh.push(bdTb(S,'LK_Ncc',xL,yB0,tw*(fS+fT),1.22*BD.NCCG*gs,[bdPara([{t:'Nhãn hiệu: ',sz:BD.NCC*gs,b:1,u:1},{t:br,sz:BD.NCCG*gs,b:1,c:BD.DO}],1)],true));
- const hs=22*gs,cx=xL+tw*(fS+fT);
- sh.push(bdTb(S,'LK_TD1',cx,yB0,tw*fG,1.22*hs,[bdPara([{t:hai?'Giá gốc':'Giá',sz:hs,u:1}],2)],true));
- if(hai)sh.push(bdTb(S,'LK_TD2',cx+tw*fG,yB0,tw*fK,1.22*hs,[bdPara([{t:'Giá khuyến mãi',sz:hs,u:1}],2)],true));
- const yTab=yB0+1.22*BD.NCCG*gs+6*gs,txt=items.slice(i0,i0+m).map(it=>it.ten),avail=yB-yTab-8*gs,nw=tw*fT-14;
- let rowH=Math.min(avail/m,48*gs),fs=Math.min(rowH*.62,28*gs);
- const need=f=>{let h=0;txt.forEach(t=>{h+=Math.max(rowH>0?Math.min(48*gs,avail/m)*0:0,1.22*f*bdWrap(t,f,BD.FC,false,nw).n+6)});return h};
- while(fs>7&&need(fs)>avail)fs*=.94;
- const hs2=txt.map(t=>Math.max(Math.min(48*gs,avail/m),1.22*fs*bdWrap(t,fs,BD.FC,false,nw).n+6));
- const tot=hs2.reduce((a,b)=>a+b,0);if(tot>avail){const k=avail/tot;for(let q=0;q<m;q++)hs2[q]*=k}
- const cols=[];if(sku)cols.push(fS);cols.push(fT,fG);if(hai)cols.push(fK);
+function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL=30*gs,tw=W-2*xL,sh=[],hai=kind==1,sku=BD.SKU_LK,LH=1.22,hs=22*gs,yB0=yT+6*gs;
+ const its=items.slice(i0,i0+m),txt=its.map(it=>it.ten),gTxt=its.map(it=>hai?(it.gb>0?bdCham(it.gb)+'đ':''):''),kTxt=its.map(it=>{if(hai)return it.gk>0?bdCham(it.gk)+'đ':'';const[l]=bdGia(it,kind);return l>0?bdCham(l)+'đ':''});
+ const fS=sku?.1:0,br=bdBrands(items,i0,m,'/');
+ /* cỡ chữ + độ rộng cột: cột giá đủ rộng để số không bị xuống dòng, tên dài tự thu nhỏ */
+ const hdrW0=tw*.5;let b=BD.NCCG*gs,a=BD.NCC*gs,hl=1;
+ const brW=(bb,aa)=>bdTw('Nhãn hiệu: ',aa,BD.FC,true)+bdTw(br,bb,BD.FC,true);
+ const calc=fs=>{const fK=hai?.24:0,fG=hai?.2:.28,fT=1-fS-fG-fK,nw=tw*fT-14,wG=hai?Math.max(...gTxt.map(t=>bdTw(t,fs,BD.FC)+18)):0,wK=Math.max(...kTxt.map(t=>bdTw(t,fs,BD.FG)+18));let hh=0;txt.forEach(t=>{hh+=1.22*fs*bdWrap(t,fs,BD.FC,false,nw).n+10});
+   const over=(hai&&wG>tw*fG)||wK>tw*(hai?fK:fG);return{fG,fK,fT,nw,hh:over?1e9:hh}};
+ const cx0=()=>0;
+ let hdrH=0;
+ if(br){const room=tw*.64;let k=1;while(k>.8&&brW(b*k,a*k)>room)k-=.05;b*=k;a*=k;const lines=Math.max(1,Math.ceil(brW(b,a)/room));hdrH=LH*b*lines}
+ const yTab=yB0+Math.max(hdrH,LH*hs)+8*gs,avail=yB-yTab-16*gs;
+ let rowH=Math.min(avail/m,48*gs),fs=Math.min(rowH*.58,30*gs),C=calc(fs);
+ while(fs>6&&C.hh>avail){fs*=.95;C=calc(fs)}
+ const hs2=txt.map(t=>Math.max(Math.min(48*gs,avail/m),1.22*fs*bdWrap(t,fs,BD.FC,false,C.nw).n+10)),tot=hs2.reduce((x,y)=>x+y,0);if(tot>avail){const k=avail/tot;for(let q=0;q<m;q++)hs2[q]*=k}
+ const cx=xL+tw*(fS+C.fT);
+ if(br)sh.push(bdTb(S,'LK_Ncc',xL,yTab-hdrH-2,tw*.64,hdrH,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:br,sz:b,b:1,c:BD.DO}],1)],true));
+ sh.push(bdTb(S,'LK_TD1',cx,yTab-LH*hs-2,tw*C.fG,LH*hs,[bdPara([{t:hai?'Giá gốc':'Giá',sz:hs,u:1}],2)],true));
+ if(hai)sh.push(bdTb(S,'LK_TD2',cx+tw*C.fG,yTab-LH*hs-2,tw*C.fK,LH*hs,[bdPara([{t:'Giá khuyến mãi',sz:hs,u:1}],2)],true));
+ const cols=[];if(sku)cols.push(fS);cols.push(C.fT,C.fG);if(hai)cols.push(C.fK);
  const ln=t=>'<a:'+t+' w="22225"><a:solidFill><a:srgbClr val="'+BD.DEN+'"/></a:solidFill></a:'+t+'>';
- const tc=(txt,sz,b,c,al,fn)=>'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>'+(txt===''?'<a:p><a:endParaRPr lang="vi-VN" sz="'+Math.round(sz*100)+'"/></a:p>':bdPara([{t:txt,sz,b,c,f:fn}],al))+'</a:txBody><a:tcPr marL="'+bdE(6)+'" marR="'+bdE(8)+'" marT="'+bdE(2)+'" marB="'+bdE(2)+'" anchor="ctr">'+ln('lnL')+ln('lnR')+ln('lnT')+ln('lnB')+'<a:noFill/></a:tcPr></a:tc>';
- let rows='';for(let r=0;r<m;r++){const it=items[i0+r],t=txt[r];let cs='';
-  if(sku)cs+=tc(it.sku,fs*.55,0,BD.XAM,2);cs+=tc(t,fs,0,BD.DEN,1);
-  if(hai){cs+=tc(it.gb>0?bdCham(it.gb)+'đ':'',fs,0,BD.DEN,3)+tc(it.gk>0?bdCham(it.gk)+'đ':'',fs,0,BD.DEN,3,BD.FG)}
-  else{const[lon]=bdGia(it,kind);cs+=tc(lon>0?bdCham(lon)+'đ':'',fs,0,BD.DEN,3,BD.FG)}
+ const tc=(t,sz,bo,c,al,fn)=>'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>'+(t===''?'<a:p><a:endParaRPr lang="vi-VN" sz="'+Math.round(sz*100)+'"/></a:p>':bdPara([{t,sz,b:bo,c,f:fn}],al))+'</a:txBody><a:tcPr marL="'+bdE(6)+'" marR="'+bdE(8)+'" marT="'+bdE(2)+'" marB="'+bdE(2)+'" anchor="ctr">'+ln('lnL')+ln('lnR')+ln('lnT')+ln('lnB')+'<a:noFill/></a:tcPr></a:tc>';
+ let rows='';for(let r=0;r<m;r++){const it=its[r];let cs='';if(sku)cs+=tc(it.sku,fs*.55,0,BD.XAM,2);cs+=tc(txt[r],fs,0,BD.DEN,1);
+  if(hai)cs+=tc(gTxt[r],fs,0,BD.DEN,3)+tc(kTxt[r],fs,0,BD.DEN,3,BD.FG);else cs+=tc(kTxt[r],fs,0,BD.DEN,3,BD.FG);
   rows+='<a:tr h="'+bdE(hs2[r])+'">'+cs+'</a:tr>'}
- S.n++;sh.push('<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="'+(S.n+1)+'" name="LK_Bang"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="'+bdE(xL)+'" y="'+bdE(yTab)+'"/><a:ext cx="'+bdE(tw)+'" cy="'+bdE(hs2.reduce((a,b)=>a+b,0))+'"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid>'+cols.map(c=>'<a:gridCol w="'+bdE(tw*c)+'"/>').join('')+'</a:tblGrid>'+rows+'</a:tbl></a:graphicData></a:graphic></p:graphicFrame>');
+ S.n++;sh.push('<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="'+(S.n+1)+'" name="LK_Bang"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="'+bdE(xL)+'" y="'+bdE(yTab)+'"/><a:ext cx="'+bdE(tw)+'" cy="'+bdE(hs2.reduce((x,y)=>x+y,0))+'"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid>'+cols.map(c=>'<a:gridCol w="'+bdE(tw*c)+'"/>').join('')+'</a:tblGrid>'+rows+'</a:tbl></a:graphicData></a:graphic></p:graphicFrame>');
  if(items[i0].ngay){const sz=BD.NGAY*gs;sh.push(bdTb(S,'NgayChung',0,BD.YN*gs,W,1.22*sz,[bdPara([{t:items[i0].ngay,sz,i:1}],2)],true))}
  return sh}
 /* ---------- từ các dòng của sheet (kết quả aRows) sang danh sách bảng ---------- */
@@ -964,11 +981,11 @@ function bdBoards(sheet,rows){const num=x=>(x===''||x==null||isNaN(+x))?0:+x,ite
   if(gap||(sheet=='A6'&&items.length))b++;gap=false;
   items.push({ncc:String(g[3]==null?'':g[3]).trim(),sku:String(g[2]),ten:String(g[4]==null?'':g[4]).trim(),dvt:String(g[6]==null?'':g[6]).trim(),gb,gk,ngay:String(g[12]==null?'':g[12]).trim(),km:(g[11]==null||g[11]===0||g[11]==='0')?'':String(g[11]).trim()});blk.push(b)});
  const out=[];let i=0;while(i<items.length){let j=i;while(j<items.length&&blk[j]==blk[i])j++;let n=j-i,s=i;
-  if(n>=BD.LK_FROM){const parts=Math.ceil(n/BD.LK_MAX);for(let p=0;p<parts;p++){const m=Math.floor(n/parts)+(p<n%parts?1:0);out.push({lk:1,i0:s,m});s+=m}}
+  if(n>=BD.LK_FROM){while(n>0){const m=Math.min(BD.LK_MAX,n);out.push({lk:1,i0:s,m});s+=m;n-=m}}
   else out.push({lk:0,i0:s,m:n});i=j}
  return{items,boards:out}}
 /* ---------- gói pptx ---------- */
-function bdPptx(sheet,rows,zipFn){const[W,H]=BD.SIZE[sheet],{items,boards}=bdBoards(sheet,rows);if(!boards.length)return null;
+function bdPptx(sheet,rows,zipFn){const[W,H]=sheet=='A6'?BD.A6_SIZE[BD.A6_MODE]:BD.SIZE[sheet],{items,boards}=bdBoards(sheet,rows);if(!boards.length)return null;
  const XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',P='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"',
   RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships/',REL='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',n=boards.length;
  const slides=boards.map(bd=>{const S={n:1},kind=bdKieu(items,bd.i0,bd.m,bd.lk),sh=sheet=='A6'?bdA6(S,items[bd.i0],kind):bd.lk?bdList(S,W,H,items,bd.i0,bd.m,kind):bdSlide(S,W,H,items,bd.i0,bd.m,kind);
@@ -978,7 +995,7 @@ function bdPptx(sheet,rows,zipFn){const[W,H]=BD.SIZE[sheet],{items,boards}=bdBoa
  grp='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>',
  files=[{n:'[Content_Types].xml',d:XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="'+CT+'presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="'+CT+'slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="'+CT+'slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>'+slides.map((_,i)=>'<Override PartName="/ppt/slides/slide'+(i+1)+'.xml" ContentType="'+CT+'slide+xml"/>').join('')+'</Types>'},
  {n:'_rels/.rels',d:XH+REL+'<Relationship Id="rId1" Type="'+RT+'officeDocument" Target="ppt/presentation.xml"/></Relationships>'},
- {n:'ppt/presentation.xml',d:XH+'<p:presentation '+P+' saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'+slides.map((_,i)=>'<p:sldId id="'+(256+i)+'" r:id="rId'+(i+3)+'"/>').join('')+'</p:sldIdLst><p:sldSz cx="'+bdE(W)+'" cy="'+bdE(H)+'"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>'},
+ {n:'ppt/presentation.xml',d:XH+'<p:presentation '+P+' saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'+slides.map((_,i)=>'<p:sldId id="'+(256+i)+'" r:id="rId'+(i+3)+'"/>').join('')+'</p:sldIdLst><p:sldSz cx="'+bdE(W)+'" cy="'+bdE(H)+'"/><p:notesSz cx="6858000" cy="9144000"/>'+(sheet=='A6'?bdA6Guides():'')+'</p:presentation>'},
  {n:'ppt/_rels/presentation.xml.rels',d:XH+REL+'<Relationship Id="rId1" Type="'+RT+'slideMaster" Target="slideMasters/slideMaster1.xml"/><Relationship Id="rId2" Type="'+RT+'theme" Target="theme/theme1.xml"/>'+slides.map((_,i)=>'<Relationship Id="rId'+(i+3)+'" Type="'+RT+'slide" Target="slides/slide'+(i+1)+'.xml"/>').join('')+'</Relationships>'},
  {n:'ppt/theme/theme1.xml',d:theme},
  {n:'ppt/slideMasters/slideMaster1.xml',d:XH+'<p:sldMaster '+P+'><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>'+grp+'</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>'},
