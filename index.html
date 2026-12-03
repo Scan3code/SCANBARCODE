@@ -839,13 +839,144 @@ function xKeptInfo(){const L=new Map(),O=new Set(xOver(xPlanAll()).map(o=>o.sku+
 function xAutoInfo(){const L=new Map(),N=new Set();['A3','A4','A6'].forEach(sh=>{const P=xPlan(sh);P.auto.forEach(a=>L.set(a.sku,a));P.notes.forEach(t=>N.add(t))});return{L:[...L.values()],N:[...N]}}
 function showPreview(){const el=$('#pv'),names=['A3','A4','A6','Sheet3'];if(!names.includes(PVT))PVT='A3';if(['A3','A4','A6'].includes(S.tab))PVT=S.tab;let sx0=0,sy0=0;
  const draw2=()=>{const nb=names.map(n=>'<button data-n="'+n+'" class="'+(n==PVT?'on1':'')+'" style="--tc:'+(TC[n]||'#1d6f5a')+'">'+n+'</button>').join(''),body=pvHtml(PVT),cnt=Math.max(0,(PVT=='Sheet3'?sheet3Rows().rows.length:aRows(PVT).rows.length)-1);
-  el.innerHTML='<div class="pvh"><b>Xem trước file Excel</b><span class="sp"></span>'+(xPlanAll().qs.length?'<button id="pv_q">'+(XMODE=='auto'?'Nâng cao':'Sửa lựa chọn')+'</button>':'')+'<button id="pv_z1">−</button><span class="pvz">'+Math.round(PVZ*100)+'%</span><button id="pv_z2">+</button><button id="pv_x">Đóng</button></div>'+(XMODE=='auto'?(()=>{const I=xAutoInfo(),n=I.L.length+I.N.length;return'<div class="xauto"><b>⚡ Xuất nhanh</b>'+(n?'<details><summary>'+[I.L.length?'Tự chọn giá cho '+I.L.length+' mã':'',I.N.length?I.N.length+' lưu ý':''].filter(Boolean).join(' · ')+' · chạm để kiểm tra</summary>'+I.L.map(a=>'<div><b>'+esc(a.sku)+'</b> → '+esc(a.txt[1])+' <small>đợt '+esc(a.txt[3])+'</small></div>').join('')+I.N.map(t=>'<div>'+esc(t)+'</div>').join('')+'</details>':'<span>đã lấy khoảng ngày chung của từng cụm</span>')+'</div>'})():'')+(()=>{const O=xOver(xPlanAll());return O.length?'<div class="xauto over"><details open><summary>✎ '+O.length+' mã in KHÁC giá trong bảng (bạn đã đổi ở Nâng cao)</summary>'+O.map(o=>'<div><b>'+esc(o.sku)+'</b> bảng đang '+esc(o.from)+' → file in <b>'+esc(o.to[1])+'</b> <small>trang '+o.at+' · đợt '+esc(o.to[3])+'</small></div>').join('')+'</details></div>':''})()+(()=>{const K=xKeptInfo();return K.length?'<div class="xauto kept"><details><summary>✓ '+K.length+' mã in đúng giá đang trong bảng (Sheet3 còn giá khác cùng ngày)</summary>'+K.map(k=>'<div><b>'+esc(k.sku)+'</b> in '+fm(numOf(k.gia))+'đ <small>giá không dùng: '+esc(k.other)+'</small></div>').join('')+'</details></div>':''})()+''+xFitBanner()+'<div class="pvb">'+body+'</div><div class="pvt2">'+nb+'</div><div class="pvf"><span class="pvs">'+PVT+' · '+cnt+' dòng'+(PVT!='Sheet3'&&xPlan(PVT).split?' · '+xPlan(PVT).split+' cụm tách đợt (ô xanh dương = khác nhau)':'')+'</span><button class="pri" id="pv_d">⬇ Tải file Excel</button></div>';
+  el.innerHTML='<div class="pvh"><b>Xem trước file Excel</b><span class="sp"></span>'+(xPlanAll().qs.length?'<button id="pv_q">'+(XMODE=='auto'?'Nâng cao':'Sửa lựa chọn')+'</button>':'')+'<button id="pv_z1">−</button><span class="pvz">'+Math.round(PVZ*100)+'%</span><button id="pv_z2">+</button><button id="pv_x">Đóng</button></div>'+(XMODE=='auto'?(()=>{const I=xAutoInfo(),n=I.L.length+I.N.length;return'<div class="xauto"><b>⚡ Xuất nhanh</b>'+(n?'<details><summary>'+[I.L.length?'Tự chọn giá cho '+I.L.length+' mã':'',I.N.length?I.N.length+' lưu ý':''].filter(Boolean).join(' · ')+' · chạm để kiểm tra</summary>'+I.L.map(a=>'<div><b>'+esc(a.sku)+'</b> → '+esc(a.txt[1])+' <small>đợt '+esc(a.txt[3])+'</small></div>').join('')+I.N.map(t=>'<div>'+esc(t)+'</div>').join('')+'</details>':'<span>đã lấy khoảng ngày chung của từng cụm</span>')+'</div>'})():'')+(()=>{const O=xOver(xPlanAll());return O.length?'<div class="xauto over"><details open><summary>✎ '+O.length+' mã in KHÁC giá trong bảng (bạn đã đổi ở Nâng cao)</summary>'+O.map(o=>'<div><b>'+esc(o.sku)+'</b> bảng đang '+esc(o.from)+' → file in <b>'+esc(o.to[1])+'</b> <small>trang '+o.at+' · đợt '+esc(o.to[3])+'</small></div>').join('')+'</details></div>':''})()+(()=>{const K=xKeptInfo();return K.length?'<div class="xauto kept"><details><summary>✓ '+K.length+' mã in đúng giá đang trong bảng (Sheet3 còn giá khác cùng ngày)</summary>'+K.map(k=>'<div><b>'+esc(k.sku)+'</b> in '+fm(numOf(k.gia))+'đ <small>giá không dùng: '+esc(k.other)+'</small></div>').join('')+'</details></div>':''})()+''+xFitBanner()+'<div class="pvb">'+body+'</div><div class="pvt2">'+nb+'</div><div class="pvf"><span class="pvs">'+PVT+' · '+cnt+' dòng'+(PVT!='Sheet3'&&xPlan(PVT).split?' · '+xPlan(PVT).split+' cụm tách đợt (ô xanh dương = khác nhau)':'')+'</span><button id="pv_b">▦ Xuất bảng</button><button class="pri" id="pv_d">⬇ Tải file Excel</button></div>';
   const b=el.querySelector('.pvb');b.scrollLeft=sx0;b.scrollTop=sy0;const keep=()=>{sx0=b.scrollLeft;sy0=b.scrollTop};
   el.querySelectorAll('.pvt2 button').forEach(x=>x.onclick=()=>{PVT=x.dataset.n;sx0=0;sy0=0;draw2()});
   $('#pv_z1').onclick=()=>{keep();PVZ=Math.max(.5,Math.round((PVZ-.1)*10)/10);draw2()};$('#pv_z2').onclick=()=>{keep();PVZ=Math.min(2,Math.round((PVZ+.1)*10)/10);draw2()};
   const pq=$('#pv_q');if(pq)pq.onclick=()=>xAsk();
-  $('#pv_x').onclick=()=>el.style.display='none';$('#pv_d').onclick=()=>{exportXlsx()}};
+  $('#pv_x').onclick=()=>el.style.display='none';$('#pv_b').onclick=()=>exportBoards();$('#pv_d').onclick=()=>{exportXlsx()}};
  el.style.display='flex';draw2()}
+/* ===== XUẤT BẢNG POWERPOINT (theo đúng các bảng trong file Excel: dòng trống = ngắt bảng) =====
+   Mỗi tab A3 / A4 / A6 = 1 file .pptx đúng khổ giấy. Bảng 1-4 dòng = 1-4 ô, từ 5 dòng = bảng liệt kê (tối đa 10 dòng / slide).
+   Tab A6: mỗi dòng 1 slide. Số đo chữ là ước lượng (không có Calibri / Impact trong trình duyệt điện thoại), mở ở máy tính nếu cần chỉnh. */
+const BD={FC:'Calibri',FG:'Impact',NCC:26,NCCG:32,TEN:40,GIA:210,TLE:.44,TDVT:.32,TCU:.22,KM:32,NGAY:22,SKU:9,
+ F:{1:1,2:.8,'3A':.62,'3B':.55,4:.55},YT:120,YB:495,YN:500,DO:'DF0029',XAM:'595959',DEN:'000000',SKU_ON:true,LK_MAX:10,LK_FROM:5,
+ SIZE:{A3:[1190.55,841.89],A4:[780,540],A6:[419.53,297.64]}};
+const bdE=v=>Math.round(v*12700),bdX=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+function bdCw(ch,font,bold){let w;if(font==BD.FG){w=(ch>='0'&&ch<='9')?.56:(ch=='.'||ch==',')?.27:ch==' '?.2:.55}
+ else if(ch==' ')w=.226;else if(ch>='0'&&ch<='9')w=.507;else if('ilj.,:;\'!|tfr()'.includes(ch))w=.3;else if('mwMW@'.includes(ch))w=.76;else if(ch!==ch.toLowerCase())w=.6;else w=.49;
+ return w*(bold&&font!=BD.FG?1.05:1)*1.03}
+const bdTw=(s,sz,font,bold)=>{let w=0;for(const ch of String(s))w+=bdCw(ch,font,bold);return w*sz};
+function bdWrap(s,sz,font,bold,maxW){const out=[];let cur='';for(const wd of String(s).split(/\s+/).filter(Boolean)){const t=cur?cur+' '+wd:wd;
+  if(cur&&bdTw(t,sz,font,bold)>maxW){out.push(cur);cur=wd}else cur=t}
+ if(cur||!out.length)out.push(cur);let w=0;out.forEach(l=>{w=Math.max(w,bdTw(l,sz,font,bold))});
+ const extra=Math.max(0,Math.ceil(w/Math.max(maxW,1))-1);return{lines:out,w:Math.min(w,maxW),n:out.length+extra}}
+/* ---------- XML hình ---------- */
+function bdRun(o){const sz=Math.max(100,Math.round(Math.max(o.sz,1)*100));return'<a:r><a:rPr lang="vi-VN" sz="'+sz+'" b="'+(o.b?1:0)+'" i="'+(o.i?1:0)+'"'+(o.u?' u="sng"':'')+(o.st?' strike="sngStrike"':'')+' dirty="0"><a:solidFill><a:srgbClr val="'+(o.c||BD.DEN)+'"/></a:solidFill><a:latin typeface="'+(o.f||BD.FC)+'"/><a:cs typeface="'+(o.f||BD.FC)+'"/></a:rPr><a:t>'+bdX(o.t)+'</a:t></a:r>'}
+const bdPara=(runs,al)=>'<a:p><a:pPr algn="'+({1:'l',2:'ctr',3:'r'}[al]||'l')+'"/>'+runs.map(bdRun).join('')+'</a:p>';
+function bdTb(S,name,x,y,w,h,paras,wrap){S.n++;return'<p:sp><p:nvSpPr><p:cNvPr id="'+(S.n+1)+'" name="'+bdX(name)+'"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="'+bdE(x)+'" y="'+bdE(y)+'"/><a:ext cx="'+bdE(Math.max(w,1))+'" cy="'+bdE(Math.max(h,1))+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="'+(wrap?'square':'none')+'" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="t"><a:noAutofit/></a:bodyPr><a:lstStyle/>'+paras.join('')+'</p:txBody></p:sp>'}
+function bdLine(S,x1,y1,x2,y2){S.n++;return'<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="'+(S.n+1)+'" name="Ke_'+S.n+'"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm><a:off x="'+bdE(Math.min(x1,x2))+'" y="'+bdE(Math.min(y1,y2))+'"/><a:ext cx="'+bdE(Math.abs(x2-x1))+'" cy="'+bdE(Math.abs(y2-y1))+'"/></a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050"><a:solidFill><a:srgbClr val="'+BD.DEN+'"/></a:solidFill></a:ln></p:spPr></p:cxnSp>'}
+/* ---------- bố cục ô ---------- */
+function bdRect(so,i,W,yT,yB){const hh=(yB-yT)/2;
+ if(so==1)return{X:0,Y:yT,W:W,H:yB-yT,F:BD.F[1]};
+ if(so==2)return{X:i==1?0:W/2,Y:yT,W:W/2,H:yB-yT,F:BD.F[2]};
+ if(so==3)return i==1?{X:0,Y:yT,W:W,H:hh,F:BD.F['3A']}:{X:i==2?0:W/2,Y:yT+hh,W:W/2,H:hh,F:BD.F['3B']};
+ return{X:i%2?0:W/2,Y:i<=2?yT:yT+hh,W:W/2,H:hh,F:BD.F[4]}}
+function bdLines(S,so,m,W,yT,yB,gs){const yM=yT+(yB-yT)/2,o=[];
+ if(so==2&&m>=2)o.push(bdLine(S,W/2,yT+15*gs,W/2,yB-5*gs));
+ if(so==3){if(m>=2)o.push(bdLine(S,.06*W,yM,.94*W,yM));if(m>=3)o.push(bdLine(S,W/2,yM+5*gs,W/2,yB-5*gs))}
+ if(so==4){if(m>=3){o.push(bdLine(S,.04*W,yM,.96*W,yM));o.push(bdLine(S,W/2,yT+5*gs,W/2,yB-5*gs))}else if(m==2)o.push(bdLine(S,W/2,yT+5*gs,W/2,yM-5*gs))}
+ return o}
+/* ---------- giá ---------- */
+const bdCham=v=>{let s=String(Math.round(v)),k='';while(s.length>3){k='.'+s.slice(-3)+k;s=s.slice(0,-3)}return s+k};
+function bdTach(v){v=Math.round(v);if(v>=1000){const n=Math.floor(v/1000);return[bdCham(n),'.'+String(v-n*1000).padStart(3,'0')]}return[String(v),'']}
+function bdGia(it,k){let lon=0,cu=0;if(k==1||k==2){if(it.gk>0&&(it.gb<=0||it.gk<it.gb)){lon=it.gk;if(it.gb>it.gk)cu=it.gb}else if(it.gb>0)lon=it.gb;else lon=it.gk}else lon=it.gb>0?it.gb:it.gk;return[lon,cu]}
+function bdKieu(items,i0,m,lk){let km=false,giam=false;for(let k=i0;k<i0+m;k++){const t=items[k];if(t.km)km=true;if(t.gk>0&&t.gb>0&&t.gk!=t.gb)giam=true}
+ if(lk)return giam?1:4;if(km)return giam?2:3;return giam?1:4}
+/* ---------- vẽ 1 ô (trả về mảng hình hoặc null nếu tràn) ---------- */
+function bdO(S,r,it,kind,coNcc,coNgay,coSku,f,gs,ep){const pad=6,cw=r.W-2*pad,sh=[],yMax0=r.Y+r.H-pad;let y=r.Y+pad,band=0;const LH=1.22;
+ if(coSku&&it.sku){const sz=BD.SKU*gs,w=bdTw(it.sku,sz,BD.FC),h=LH*sz;sh.push(bdTb(S,'Sku',r.X+r.W-w-4,r.Y+r.H-h-2,w+2,h,[bdPara([{t:it.sku,sz,c:BD.XAM}],1)],false));band=h+2}
+ if(coNgay&&it.ngay){const sz=BD.NGAY*f,h=LH*sz*bdWrap(it.ngay,sz,BD.FC,false,cw).n;sh.push(bdTb(S,'Ngay',r.X+pad,r.Y+r.H-h-2,cw,h,[bdPara([{t:it.ngay,sz,i:1}],2)],true));band=Math.max(band,h+2)}
+ const yMax=yMax0-band;
+ if(coNcc&&it.ncc){const a=BD.NCC*f,b=BD.NCCG*f,lb='Nhãn hiệu : ',w=bdTw(lb,a,BD.FC,true)+bdTw(it.ncc,b,BD.FC,true),h=LH*b;
+  sh.push(bdTb(S,'Ncc',r.X+pad,y,cw,h,[bdPara([{t:lb,sz:a,b:1,u:1},{t:it.ncc,sz:b,b:1,c:BD.DO}],2)],true));y+=h*Math.max(1,Math.ceil(w/cw))+2*f}
+ if(it.ten){const sz=BD.TEN*f,W=bdWrap(it.ten,sz,BD.FC,false,cw),h=LH*sz*W.n;sh.push(bdTb(S,'Ten',r.X+pad,y,cw,h,[bdPara([{t:it.ten,sz}],2)],true));y+=h+2*f}
+ const[lon,cu]=bdGia(it,kind);if(lon>0)y+=.03*BD.GIA*f;
+ if(lon>0){const[sI,sD]=bdTach(lon),cS=BD.GIA*f,cD=cS*BD.TLE,cU=cS*BD.TDVT,cO=cS*BD.TCU,wI=bdTw(sI,cS,BD.FG),wD=sD?bdTw(sD,cD,BD.FG):0,
+   sU=it.dvt?'đ/'+it.dvt:'đ',wU=bdTw(sU,cU,BD.FC,true),sO=cu>0?bdCham(cu)+'đ':'',wO=cu>0?bdTw(sO,cO,BD.FC,true):0;
+  const colW=Math.max(wD,wU,wO),gap=cS*.04,tong=wI+gap+colW;if(tong>cw&&!ep)return null;
+  let x0=r.X+pad+(cw-tong)/2;if(x0<r.X)x0=r.X;const colL=x0+wI+gap;
+  sh.push(bdTb(S,'GiaNguyen',x0,y-.22*cS,wI+2,LH*cS,[bdPara([{t:sI,sz:cS,f:BD.FG}],1)],false));
+  let yCuoi=y+.79*cS,yCot=y;
+  if(sD){sh.push(bdTb(S,'GiaLe',colL+(colW-wD)/2,y-.22*cD,wD+2,LH*cD,[bdPara([{t:sD,sz:cD,f:BD.FG,u:1}],1)],false));yCot=y+.93*cD}
+  {const t=yCot-.2*cU;sh.push(bdTb(S,'Dvt',colL+(colW-wU)/2,t,wU+2,LH*cU,[bdPara([{t:sU,sz:cU,b:1}],1)],false));yCot=t+1.05*cU}
+  if(sO){const t=yCot-.2*cO;sh.push(bdTb(S,'GiaCu',colL+(colW-wO)/2,t,wO+2,LH*cO,[bdPara([{t:sO,sz:cO,b:1,st:1}],1)],false));yCot=t+1.15*cO}
+  y=Math.max(yCuoi,yCot)+4*f}
+ if((kind==2||kind==3)&&it.km){const sz=BD.KM*f,h=LH*sz*bdWrap(it.km,sz,BD.FC,true,cw).n;sh.push(bdTb(S,'KM',r.X+pad,y,cw,h,[bdPara([{t:it.km,sz,b:1,i:1}],2)],true));y+=h+2*f}
+ if(y>yMax+1&&!ep)return null;return sh}
+function bdOFit(S,r,it,kind,coNcc,coNgay,coSku,gs){let g=1;for(let k=0;k<14;k++){const s=bdO(S,r,it,kind,coNcc,coNgay,coSku,r.F*gs*g,gs,false);if(s)return s;g*=.92}return bdO(S,r,it,kind,coNcc,coNgay,coSku,r.F*gs*g,gs,true)}
+function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=BD.YT*gs;const yB=BD.YB*gs,sh=[];let cn=m>1&&items[i0].ncc,cd=true;
+ for(let k=i0+1;k<i0+m;k++){if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;if(items[k].ngay!=items[i0].ngay)cd=false}
+ if(cn){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu : ',sz:a,b:1,u:1},{t:items[i0].ncc,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
+ for(let k=1;k<=m;k++)bdOFit(S,bdRect(m,k,W,yT,yB),items[i0+k-1],kind,!cn,!cd,BD.SKU_ON,gs).forEach(x=>sh.push(x));
+ bdLines(S,m,m,W,yT,yB,gs).forEach(x=>sh.push(x));
+ if(cd&&items[i0].ngay){const sz=BD.NGAY*gs;sh.push(bdTb(S,'NgayChung',0,BD.YN*gs,W,1.22*sz*bdWrap(items[i0].ngay,sz,BD.FC,false,W).n,[bdPara([{t:items[i0].ngay,sz,i:1}],2)],true))}
+ return sh}
+/* ---------- bảng liệt kê (bảng PowerPoint thật) ---------- */
+function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL=30*gs,tw=W-2*xL,sh=[],hai=kind==1,sku=BD.SKU_ON;
+ let cn=true;for(let k=i0+1;k<i0+m;k++)if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;
+ const fS=sku?.1:0,fG=hai?.2:.24,fK=hai?.22:0,fT=1-fS-fG-fK;let yB0=yT+6*gs;
+ if(items[i0].ncc)sh.push(bdTb(S,'LK_Ncc',xL,yB0,tw*(fS+fT),1.22*BD.NCCG*gs,[bdPara([{t:'Nhãn hiệu : ',sz:BD.NCC*gs,b:1,u:1},{t:items[i0].ncc,sz:BD.NCCG*gs,b:1,c:BD.DO}],1)],false));
+ const hs=22*gs,cx=xL+tw*(fS+fT);
+ sh.push(bdTb(S,'LK_TD1',cx,yB0,tw*fG,1.22*hs,[bdPara([{t:hai?'Giá gốc':'Giá',sz:hs,u:1}],2)],true));
+ if(hai)sh.push(bdTb(S,'LK_TD2',cx+tw*fG,yB0,tw*fK,1.22*hs,[bdPara([{t:'Giá khuyến mãi',sz:hs,u:1}],2)],true));
+ const yTab=yB0+1.22*BD.NCCG*gs+6*gs,txt=items.slice(i0,i0+m).map(it=>{let t=it.ten;if(!cn&&it.ncc&&!t.toUpperCase().includes(it.ncc.toUpperCase()))t+=' ('+it.ncc+')';return t}),avail=yB-yTab,nw=tw*fT-14;
+ let rowH=Math.min(avail/m,48*gs),fs=Math.min(rowH*.5,24*gs);
+ const need=f=>{let h=0;txt.forEach(t=>{h+=Math.max(rowH>0?Math.min(48*gs,avail/m)*0:0,1.22*f*bdWrap(t,f,BD.FC,false,nw).n+6)});return h};
+ while(fs>7&&need(fs)>avail)fs*=.94;
+ const hs2=txt.map(t=>Math.max(Math.min(48*gs,avail/m),1.22*fs*bdWrap(t,fs,BD.FC,false,nw).n+6));
+ const tot=hs2.reduce((a,b)=>a+b,0);if(tot>avail){const k=avail/tot;for(let q=0;q<m;q++)hs2[q]*=k}
+ const cols=[];if(sku)cols.push(fS);cols.push(fT,fG);if(hai)cols.push(fK);
+ const ln=t=>'<a:'+t+' w="22225"><a:solidFill><a:srgbClr val="'+BD.DEN+'"/></a:solidFill></a:'+t+'>';
+ const tc=(txt,sz,b,c,al)=>'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>'+(txt===''?'<a:p><a:endParaRPr lang="vi-VN" sz="'+Math.round(sz*100)+'"/></a:p>':bdPara([{t:txt,sz,b,c}],al))+'</a:txBody><a:tcPr marL="'+bdE(6)+'" marR="'+bdE(8)+'" marT="'+bdE(2)+'" marB="'+bdE(2)+'" anchor="ctr">'+ln('lnL')+ln('lnR')+ln('lnT')+ln('lnB')+'<a:noFill/></a:tcPr></a:tc>';
+ let rows='';for(let r=0;r<m;r++){const it=items[i0+r],t=txt[r];let cs='';
+  if(sku)cs+=tc(it.sku,fs*.55,0,BD.XAM,2);cs+=tc(t,fs,0,BD.DEN,1);
+  if(hai){cs+=tc(it.gb>0?bdCham(it.gb)+'đ':'',fs,0,BD.DEN,3)+tc(it.gk>0?bdCham(it.gk)+'đ':'',fs,1,BD.DEN,3)}
+  else{const[lon]=bdGia(it,kind);cs+=tc(lon>0?bdCham(lon)+'đ':'',fs,1,BD.DEN,3)}
+  rows+='<a:tr h="'+bdE(hs2[r])+'">'+cs+'</a:tr>'}
+ S.n++;sh.push('<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="'+(S.n+1)+'" name="LK_Bang"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="'+bdE(xL)+'" y="'+bdE(yTab)+'"/><a:ext cx="'+bdE(tw)+'" cy="'+bdE(hs2.reduce((a,b)=>a+b,0))+'"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid>'+cols.map(c=>'<a:gridCol w="'+bdE(tw*c)+'"/>').join('')+'</a:tblGrid>'+rows+'</a:tbl></a:graphicData></a:graphic></p:graphicFrame>');
+ if(items[i0].ngay){const sz=BD.NGAY*gs;sh.push(bdTb(S,'NgayChung',0,BD.YN*gs,W,1.22*sz,[bdPara([{t:items[i0].ngay,sz,i:1}],2)],true))}
+ return sh}
+/* ---------- từ các dòng của sheet (kết quả aRows) sang danh sách bảng ---------- */
+function bdBoards(sheet,rows){const num=x=>(x===''||x==null||isNaN(+x))?0:+x,items=[],blk=[];let b=0,gap=false;
+ rows.forEach(r=>{if(r.r<2)return;const g={};(r.c||[]).forEach(c=>{g[c[0]]=c[1]});
+  if(g[2]==null||g[2]===''){if(items.length)gap=true;return}
+  const gb=num(g[9]),gk=num(g[7]);if(gb<=0&&gk<=0)return;
+  if(gap||(sheet=='A6'&&items.length))b++;gap=false;
+  items.push({ncc:String(g[3]==null?'':g[3]).trim(),sku:String(g[2]),ten:String(g[4]==null?'':g[4]).trim(),dvt:String(g[6]==null?'':g[6]).trim(),gb,gk,ngay:String(g[12]==null?'':g[12]).trim(),km:(g[11]==null||g[11]===0||g[11]==='0')?'':String(g[11]).trim()});blk.push(b)});
+ const out=[];let i=0;while(i<items.length){let j=i;while(j<items.length&&blk[j]==blk[i])j++;let n=j-i,s=i;
+  if(n>=BD.LK_FROM){const parts=Math.ceil(n/BD.LK_MAX);for(let p=0;p<parts;p++){const m=Math.floor(n/parts)+(p<n%parts?1:0);out.push({lk:1,i0:s,m});s+=m}}
+  else out.push({lk:0,i0:s,m:n});i=j}
+ return{items,boards:out}}
+/* ---------- gói pptx ---------- */
+function bdPptx(sheet,rows,zipFn){const[W,H]=BD.SIZE[sheet],{items,boards}=bdBoards(sheet,rows);if(!boards.length)return null;
+ const XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',P='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"',
+  RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships/',REL='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',n=boards.length;
+ const slides=boards.map(bd=>{const S={n:1},kind=bdKieu(items,bd.i0,bd.m,bd.lk),sh=bd.lk?bdList(S,W,H,items,bd.i0,bd.m,kind):bdSlide(S,W,H,items,bd.i0,bd.m,kind);
+  return XH+'<p:sld '+P+'><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+sh.join('')+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>'});
+ const CT='application/vnd.openxmlformats-officedocument.presentationml.',
+ theme=XH+'<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office"><a:themeElements><a:clrScheme name="Office"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F497D"/></a:dk2><a:lt2><a:srgbClr val="EEECE1"/></a:lt2><a:accent1><a:srgbClr val="4F81BD"/></a:accent1><a:accent2><a:srgbClr val="C0504D"/></a:accent2><a:accent3><a:srgbClr val="9BBB59"/></a:accent3><a:accent4><a:srgbClr val="8064A2"/></a:accent4><a:accent5><a:srgbClr val="4BACC6"/></a:accent5><a:accent6><a:srgbClr val="F79646"/></a:accent6><a:hlink><a:srgbClr val="0000FF"/></a:hlink><a:folHlink><a:srgbClr val="800080"/></a:folHlink></a:clrScheme><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="25400"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="38100"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>',
+ grp='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>',
+ files=[{n:'[Content_Types].xml',d:XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="'+CT+'presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="'+CT+'slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="'+CT+'slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>'+slides.map((_,i)=>'<Override PartName="/ppt/slides/slide'+(i+1)+'.xml" ContentType="'+CT+'slide+xml"/>').join('')+'</Types>'},
+ {n:'_rels/.rels',d:XH+REL+'<Relationship Id="rId1" Type="'+RT+'officeDocument" Target="ppt/presentation.xml"/></Relationships>'},
+ {n:'ppt/presentation.xml',d:XH+'<p:presentation '+P+' saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'+slides.map((_,i)=>'<p:sldId id="'+(256+i)+'" r:id="rId'+(i+3)+'"/>').join('')+'</p:sldIdLst><p:sldSz cx="'+bdE(W)+'" cy="'+bdE(H)+'"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>'},
+ {n:'ppt/_rels/presentation.xml.rels',d:XH+REL+'<Relationship Id="rId1" Type="'+RT+'slideMaster" Target="slideMasters/slideMaster1.xml"/><Relationship Id="rId2" Type="'+RT+'theme" Target="theme/theme1.xml"/>'+slides.map((_,i)=>'<Relationship Id="rId'+(i+3)+'" Type="'+RT+'slide" Target="slides/slide'+(i+1)+'.xml"/>').join('')+'</Relationships>'},
+ {n:'ppt/theme/theme1.xml',d:theme},
+ {n:'ppt/slideMasters/slideMaster1.xml',d:XH+'<p:sldMaster '+P+'><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>'+grp+'</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>'},
+ {n:'ppt/slideMasters/_rels/slideMaster1.xml.rels',d:XH+REL+'<Relationship Id="rId1" Type="'+RT+'slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="'+RT+'theme" Target="../theme/theme1.xml"/></Relationships>'},
+ {n:'ppt/slideLayouts/slideLayout1.xml',d:XH+'<p:sldLayout '+P+' type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>'+grp+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>'},
+ {n:'ppt/slideLayouts/_rels/slideLayout1.xml.rels',d:XH+REL+'<Relationship Id="rId1" Type="'+RT+'slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>'}]
+ .concat(slides.map((x,i)=>({n:'ppt/slides/slide'+(i+1)+'.xml',d:x})))
+ .concat(slides.map((_,i)=>({n:'ppt/slides/_rels/slide'+(i+1)+'.xml.rels',d:XH+REL+'<Relationship Id="rId1" Type="'+RT+'slideLayout" Target="../slideLayouts/slideLayout1.xml"/></Relationships>'})));
+ return{blob:zipFn(files),n}}
+
+/* Xuất bảng: mỗi tab A3 / A4 / A6 có bảng thì ra 1 file PowerPoint đúng khổ giấy */
+function exportBoards(){if(xMissing(xPlanAll()))return xAsk();
+ try{const L=[];['A3','A4','A6'].forEach(sh=>{const r=bdPptx(sh,aRows(sh).rows,zip);if(r)L.push({sh,n:r.n,b:new Blob([r.blob],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'})})});
+  if(!L.length)return msg('Chưa có bảng nào để xuất (cần dòng có SKU và giá)');
+  const nm=xlName().replace(/\.xlsx$/,''),dl=x=>{const a=document.createElement('a');a.href=URL.createObjectURL(x.b);a.download=nm+' - '+x.sh+'.pptx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)};
+  pop('Xuất bảng PowerPoint','<div class="xmn">Mỗi khổ giấy 1 file. Dòng trống trong bảng = ngắt sang bảng mới; 1–4 dòng chia ô, từ 5 dòng là bảng liệt kê.</div>'+L.map((x,j)=>'<button data-j="'+j+'">⬇ '+x.sh+' · '+x.n+' slide</button>').join(''),p=>p.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>dl(L[+b.dataset.j])))}
+ catch(e){msg('Lỗi xuất bảng: '+e)}}
 function exportXlsx(){if(xMissing(xPlanAll()))return xAsk();try{const b=buildXlsx(),a=document.createElement('a'),n=xlName();a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);msg('Đã tạo '+n+' (Sheet3, A3, A4, A6, không công thức)')}catch(e){msg('Lỗi tạo Excel: '+e)}}
 async function loadFresh(){if(!LS.src)throw'chưa chọn tab';const j=await (await fetch(API+'?action=read&tab='+encodeURIComponent(LS.src))).json();if(j.error)throw j.error;LS.data=JSON.stringify(j.values);try{LS.fmt=JSON.stringify({fmt:j.fmt,disp:j.disp,def:j.def,cw:j.cw})}catch(e){}parse(j.values,j)}
 const DF=[['gia','Giá bán'],['goc','Giá gốc'],['qt','Quà tặng'],['ad','Áp dụng'],['dvt','Quy cách'],['ten','Tên hàng'],['nh','Nhãn']];
