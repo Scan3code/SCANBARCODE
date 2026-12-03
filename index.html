@@ -105,7 +105,7 @@ tr.sp td{padding:0;border:0;background:transparent}tr.r3 td{padding:4px 6px;vert
 #tabs button.nw{border-color:var(--tc)}
 #tabs button.fnd{flex:none;width:48px;padding:8px 0;display:flex;align-items:center;justify-content:center;color:var(--fg);background:var(--bg);border-color:var(--bd)}
 #tabs button i{position:absolute;top:-6px;right:5px;font-style:normal;background:#e5484d;color:#fff;border-radius:9px;padding:0 5px;font-size:10px;line-height:16px}
-#toast{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:112px;max-width:92vw;background:#222;color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;z-index:20}
+#toast{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:112px;max-width:92vw;background:#222;color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;z-index:60}
 .wqs small{color:var(--mut);font-weight:600}.wqp{color:var(--mut);font-weight:600}
 #wqd{flex:none;border-top:1px solid var(--bd);background:var(--hd);font-size:13px}#wqd:empty,body.ed #wqd,body.fed #wqd{display:none}
 .wqt{display:flex;gap:6px;padding:6px;align-items:stretch}.wqt button{padding:8px 12px;font-size:13px;white-space:nowrap}
@@ -123,7 +123,7 @@ tr.sp td{padding:0;border:0;background:transparent}tr.r3 td{padding:4px 6px;vert
 #fm{display:none;position:fixed;z-index:16;background:rgba(24,28,26,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid #ffffff2e;border-radius:12px;padding:3px;gap:0;box-shadow:0 4px 18px #0006;max-width:calc(100vw - 12px);overflow-x:auto}
 #fm button{background:transparent;border:0;color:#fff;text-shadow:0 1px 3px #000c;font-weight:600;padding:0 15px;min-height:48px;font-size:14.5px;border-radius:8px;display:flex;align-items:center;white-space:nowrap}#fm button+button{border-left:1px solid #ffffff26;border-radius:0}#fm button:active{background:#ffffff33}
 tr.h3 td{background:var(--hz);font-weight:700}td.hz{overflow:visible;white-space:nowrap}td.hz div{position:sticky;left:44px;display:inline-block}
-#pop{display:none;position:fixed;inset:0;z-index:30}
+#pop{display:none;position:fixed;inset:0;z-index:50}
 #pop .bk{position:absolute;inset:0;background:#0006}
 #pop .sh{position:absolute;left:0;right:0;bottom:0;max-height:75%;overflow:auto;background:var(--bg);padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0}
 #pop h4{margin:0 0 8px}#pop .sh>button{display:block;width:100%;text-align:left;margin-bottom:6px;padding:11px}
@@ -850,7 +850,7 @@ function showPreview(){const el=$('#pv'),names=['A3','A4','A6','Sheet3'];if(!nam
    Mỗi tab A3 / A4 / A6 = 1 file .pptx đúng khổ giấy. Bảng 1-4 dòng = 1-4 ô, từ 5 dòng = bảng liệt kê (tối đa 10 dòng / slide).
    Tab A6: mỗi dòng 1 slide. Số đo chữ là ước lượng (không có Calibri / Impact trong trình duyệt điện thoại), mở ở máy tính nếu cần chỉnh. */
 const BD={FC:'Calibri',FG:'Impact',NCC:26,NCCG:32,TEN:40,GIA:210,TLE:.44,TDVT:.32,TCU:.22,KM:32,NGAY:22,SKU:9,
- F:{1:1,2:.8,'3A':.62,'3B':.55,4:.55},YT:120,YB:495,YN:500,DO:'DF0029',XAM:'595959',DEN:'000000',SKU_ON:true,LK_MAX:10,LK_FROM:5,
+ F:{1:1,2:.8,'3A':.62,'3B':.55,4:.55},YT:120,YB:495,YN:500,DO:'DF0029',XAM:'595959',DEN:'000000',SKU_ON:true,SKU_LK:false,LK_MAX:10,LK_FROM:5,
  SIZE:{A3:[1190.55,841.89],A4:[780,540],A6:[419.53,297.64]}};
 const bdE=v=>Math.round(v*12700),bdX=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
 function bdCw(ch,font,bold){let w;if(font==BD.FG){w=(ch>='0'&&ch<='9')?.56:(ch=='.'||ch==',')?.27:ch==' '?.2:.55}
@@ -888,7 +888,7 @@ function bdO(S,r,it,kind,coNcc,coNgay,coSku,f,gs,ep){const pad=6,cw=r.W-2*pad,sh
  if(coSku&&it.sku){const sz=BD.SKU*gs,w=bdTw(it.sku,sz,BD.FC),h=LH*sz;sh.push(bdTb(S,'Sku',r.X+r.W-w-4,r.Y+r.H-h-2,w+2,h,[bdPara([{t:it.sku,sz,c:BD.XAM}],1)],false));band=h+2}
  if(coNgay&&it.ngay){const sz=BD.NGAY*f,h=LH*sz*bdWrap(it.ngay,sz,BD.FC,false,cw).n;sh.push(bdTb(S,'Ngay',r.X+pad,r.Y+r.H-h-2,cw,h,[bdPara([{t:it.ngay,sz,i:1}],2)],true));band=Math.max(band,h+2)}
  const yMax=yMax0-band;
- if(coNcc&&it.ncc){const a=BD.NCC*f,b=BD.NCCG*f,lb='Nhãn hiệu : ',w=bdTw(lb,a,BD.FC,true)+bdTw(it.ncc,b,BD.FC,true),h=LH*b;
+ if(coNcc&&it.ncc){const a=BD.NCC*f,b=BD.NCCG*f,lb='Nhãn hiệu: ',w=bdTw(lb,a,BD.FC,true)+bdTw(it.ncc,b,BD.FC,true),h=LH*b;
   sh.push(bdTb(S,'Ncc',r.X+pad,y,cw,h,[bdPara([{t:lb,sz:a,b:1,u:1},{t:it.ncc,sz:b,b:1,c:BD.DO}],2)],true));y+=h*Math.max(1,Math.ceil(w/cw))+2*f}
  if(it.ten){const sz=BD.TEN*f,W=bdWrap(it.ten,sz,BD.FC,false,cw),h=LH*sz*W.n;sh.push(bdTb(S,'Ten',r.X+pad,y,cw,h,[bdPara([{t:it.ten,sz}],2)],true));y+=h+2*f}
  const[lon,cu]=bdGia(it,kind);if(lon>0)y+=.03*BD.GIA*f;
@@ -907,32 +907,32 @@ function bdO(S,r,it,kind,coNcc,coNgay,coSku,f,gs,ep){const pad=6,cw=r.W-2*pad,sh
 function bdOFit(S,r,it,kind,coNcc,coNgay,coSku,gs){let g=1;for(let k=0;k<14;k++){const s=bdO(S,r,it,kind,coNcc,coNgay,coSku,r.F*gs*g,gs,false);if(s)return s;g*=.92}return bdO(S,r,it,kind,coNcc,coNgay,coSku,r.F*gs*g,gs,true)}
 function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=BD.YT*gs;const yB=BD.YB*gs,sh=[];let cn=m>1&&items[i0].ncc,cd=true;
  for(let k=i0+1;k<i0+m;k++){if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;if(items[k].ngay!=items[i0].ngay)cd=false}
- if(cn){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu : ',sz:a,b:1,u:1},{t:items[i0].ncc,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
+ if(cn){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:items[i0].ncc,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
  for(let k=1;k<=m;k++)bdOFit(S,bdRect(m,k,W,yT,yB),items[i0+k-1],kind,!cn,!cd,BD.SKU_ON,gs).forEach(x=>sh.push(x));
  bdLines(S,m,m,W,yT,yB,gs).forEach(x=>sh.push(x));
  if(cd&&items[i0].ngay){const sz=BD.NGAY*gs;sh.push(bdTb(S,'NgayChung',0,BD.YN*gs,W,1.22*sz*bdWrap(items[i0].ngay,sz,BD.FC,false,W).n,[bdPara([{t:items[i0].ngay,sz,i:1}],2)],true))}
  return sh}
 /* ---------- bảng liệt kê (bảng PowerPoint thật) ---------- */
-function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL=30*gs,tw=W-2*xL,sh=[],hai=kind==1,sku=BD.SKU_ON;
+function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL=30*gs,tw=W-2*xL,sh=[],hai=kind==1,sku=BD.SKU_LK;
  let cn=true;for(let k=i0+1;k<i0+m;k++)if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;
  const fS=sku?.1:0,fG=hai?.2:.24,fK=hai?.22:0,fT=1-fS-fG-fK;let yB0=yT+6*gs;
- if(items[i0].ncc)sh.push(bdTb(S,'LK_Ncc',xL,yB0,tw*(fS+fT),1.22*BD.NCCG*gs,[bdPara([{t:'Nhãn hiệu : ',sz:BD.NCC*gs,b:1,u:1},{t:items[i0].ncc,sz:BD.NCCG*gs,b:1,c:BD.DO}],1)],false));
+ if(items[i0].ncc)sh.push(bdTb(S,'LK_Ncc',xL,yB0,tw*(fS+fT),1.22*BD.NCCG*gs,[bdPara([{t:'Nhãn hiệu: ',sz:BD.NCC*gs,b:1,u:1},{t:items[i0].ncc,sz:BD.NCCG*gs,b:1,c:BD.DO}],1)],false));
  const hs=22*gs,cx=xL+tw*(fS+fT);
  sh.push(bdTb(S,'LK_TD1',cx,yB0,tw*fG,1.22*hs,[bdPara([{t:hai?'Giá gốc':'Giá',sz:hs,u:1}],2)],true));
  if(hai)sh.push(bdTb(S,'LK_TD2',cx+tw*fG,yB0,tw*fK,1.22*hs,[bdPara([{t:'Giá khuyến mãi',sz:hs,u:1}],2)],true));
- const yTab=yB0+1.22*BD.NCCG*gs+6*gs,txt=items.slice(i0,i0+m).map(it=>{let t=it.ten;if(!cn&&it.ncc&&!t.toUpperCase().includes(it.ncc.toUpperCase()))t+=' ('+it.ncc+')';return t}),avail=yB-yTab,nw=tw*fT-14;
- let rowH=Math.min(avail/m,48*gs),fs=Math.min(rowH*.5,24*gs);
+ const yTab=yB0+1.22*BD.NCCG*gs+6*gs,txt=items.slice(i0,i0+m).map(it=>it.ten),avail=yB-yTab-8*gs,nw=tw*fT-14;
+ let rowH=Math.min(avail/m,48*gs),fs=Math.min(rowH*.62,28*gs);
  const need=f=>{let h=0;txt.forEach(t=>{h+=Math.max(rowH>0?Math.min(48*gs,avail/m)*0:0,1.22*f*bdWrap(t,f,BD.FC,false,nw).n+6)});return h};
  while(fs>7&&need(fs)>avail)fs*=.94;
  const hs2=txt.map(t=>Math.max(Math.min(48*gs,avail/m),1.22*fs*bdWrap(t,fs,BD.FC,false,nw).n+6));
  const tot=hs2.reduce((a,b)=>a+b,0);if(tot>avail){const k=avail/tot;for(let q=0;q<m;q++)hs2[q]*=k}
  const cols=[];if(sku)cols.push(fS);cols.push(fT,fG);if(hai)cols.push(fK);
  const ln=t=>'<a:'+t+' w="22225"><a:solidFill><a:srgbClr val="'+BD.DEN+'"/></a:solidFill></a:'+t+'>';
- const tc=(txt,sz,b,c,al)=>'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>'+(txt===''?'<a:p><a:endParaRPr lang="vi-VN" sz="'+Math.round(sz*100)+'"/></a:p>':bdPara([{t:txt,sz,b,c}],al))+'</a:txBody><a:tcPr marL="'+bdE(6)+'" marR="'+bdE(8)+'" marT="'+bdE(2)+'" marB="'+bdE(2)+'" anchor="ctr">'+ln('lnL')+ln('lnR')+ln('lnT')+ln('lnB')+'<a:noFill/></a:tcPr></a:tc>';
+ const tc=(txt,sz,b,c,al,fn)=>'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>'+(txt===''?'<a:p><a:endParaRPr lang="vi-VN" sz="'+Math.round(sz*100)+'"/></a:p>':bdPara([{t:txt,sz,b,c,f:fn}],al))+'</a:txBody><a:tcPr marL="'+bdE(6)+'" marR="'+bdE(8)+'" marT="'+bdE(2)+'" marB="'+bdE(2)+'" anchor="ctr">'+ln('lnL')+ln('lnR')+ln('lnT')+ln('lnB')+'<a:noFill/></a:tcPr></a:tc>';
  let rows='';for(let r=0;r<m;r++){const it=items[i0+r],t=txt[r];let cs='';
   if(sku)cs+=tc(it.sku,fs*.55,0,BD.XAM,2);cs+=tc(t,fs,0,BD.DEN,1);
-  if(hai){cs+=tc(it.gb>0?bdCham(it.gb)+'đ':'',fs,0,BD.DEN,3)+tc(it.gk>0?bdCham(it.gk)+'đ':'',fs,1,BD.DEN,3)}
-  else{const[lon]=bdGia(it,kind);cs+=tc(lon>0?bdCham(lon)+'đ':'',fs,1,BD.DEN,3)}
+  if(hai){cs+=tc(it.gb>0?bdCham(it.gb)+'đ':'',fs,0,BD.DEN,3)+tc(it.gk>0?bdCham(it.gk)+'đ':'',fs,0,BD.DEN,3,BD.FG)}
+  else{const[lon]=bdGia(it,kind);cs+=tc(lon>0?bdCham(lon)+'đ':'',fs,0,BD.DEN,3,BD.FG)}
   rows+='<a:tr h="'+bdE(hs2[r])+'">'+cs+'</a:tr>'}
  S.n++;sh.push('<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="'+(S.n+1)+'" name="LK_Bang"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="'+bdE(xL)+'" y="'+bdE(yTab)+'"/><a:ext cx="'+bdE(tw)+'" cy="'+bdE(hs2.reduce((a,b)=>a+b,0))+'"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid>'+cols.map(c=>'<a:gridCol w="'+bdE(tw*c)+'"/>').join('')+'</a:tblGrid>'+rows+'</a:tbl></a:graphicData></a:graphic></p:graphicFrame>');
  if(items[i0].ngay){const sz=BD.NGAY*gs;sh.push(bdTb(S,'NgayChung',0,BD.YN*gs,W,1.22*sz,[bdPara([{t:items[i0].ngay,sz,i:1}],2)],true))}
