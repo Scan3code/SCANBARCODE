@@ -929,13 +929,14 @@ function bdBrands(items,i0,m,sep){const seen={},o=[];for(let k=i0;k<i0+m;k++){co
 /* A6 = thẻ nhỏ đứng 95 x 148 pt (đúng macro cũ): vùng nội dung y 54 -> 111, ngày ở y 113 */
 BD.A6_MODE='dung';BD.A6_SIZE={ngang:[419.53,297.64],dung:[95,148]};
 function bdA6(S,it,kind){
- if(BD.A6_MODE=='dung'){const B={ncc:5,nccg:6.1,ten:5.5,gia:32,km:5,ngay:0,sku:0,tle:.53,tdvt:.27,tcu:.22,gmax:1.15},sh=bdCellX(S,{X:0,Y:54,W:95,H:57},it,kind,{pad:2,coNcc:true,coNgay:false,coSku:false,B,fix:1,keep:1});
-  if(it.ngay)sh.push(bdTb(S,'Ngay',0,113,95,1.22*3.5*bdWrap(it.ngay,3.5,BD.FC,false,95).n,[bdPara([{t:it.ngay,sz:3.5,i:1}],2)],true));return sh}
+ if(BD.A6_MODE=='dung'){const B={ncc:5.4,nccg:6.4,ten:6,gia:32,km:5.5,ngay:0,sku:0,tle:.53,tdvt:.27,tcu:.22,gmax:1.5},sh=bdCellX(S,{X:0,Y:52,W:95,H:79},it,kind,{pad:2,coNcc:true,coNgay:false,coSku:false,B,fix:1,keep:1});
+  if(it.ngay)sh.push(bdTb(S,'Ngay',0,133,95,1.22*4*bdWrap(it.ngay,4,BD.FC,false,95).n,[bdPara([{t:it.ngay,sz:4,i:1}],2)],true));
+  if(BD.SKU_ON&&it.sku)sh.push(bdTb(S,'Sku',4,5,60,1.22*4.5,[bdPara([{t:String(it.sku),sz:4.5,c:'404040'}],1)],false));return sh}
  const[W,H]=BD.A6_SIZE.ngang,gs=H/540,ds=BD.NGAY*gs,dh=1.22*ds*(it.ngay?bdWrap(it.ngay,ds,BD.FC,false,W-16).n:0),y0=.455*H,y1=H-dh-10;
  const B={ncc:BD.TEN*gs*.85,nccg:BD.TEN*gs,ten:BD.TEN*gs,gia:BD.GIA*gs,km:BD.KM*gs,ngay:0,sku:0,tle:BD.TLE,tdvt:BD.TDVT,tcu:BD.TCU,gmax:1.25},
   sh=bdCellX(S,{X:0,Y:y0,W:W,H:y1-y0},it,kind,{pad:10,coNcc:true,coNgay:false,coSku:false,B});
  if(it.ngay)sh.push(bdTb(S,'Ngay',8,H-dh-5,W-16,dh,[bdPara([{t:it.ngay,sz:ds,i:1}],2)],true));return sh}
-function bdA6Guides(){const[W,H]=BD.A6_MODE=='dung'?BD.A6_SIZE.dung:BD.A6_SIZE.ngang,g=BD.A6_MODE=='dung'?[[2,52,93,122]]:[[8,.45*H,W-8,H-5]],[l,t,r,b]=g[0],c=n=>'<p15:clr><a:srgbClr val="FF0000"/></p15:clr>',gd=(id,o,pos)=>'<p15:guide id="'+id+'"'+(o?' orient="horz"':'')+' pos="'+Math.round(pos*8)+'" userDrawn="1">'+c()+'</p15:guide>';
+function bdA6Guides(){const[W,H]=BD.A6_MODE=='dung'?BD.A6_SIZE.dung:BD.A6_SIZE.ngang,g=BD.A6_MODE=='dung'?[[2,52,93,141]]:[[8,.45*H,W-8,H-5]],[l,t,r,b]=g[0],c=n=>'<p15:clr><a:srgbClr val="FF0000"/></p15:clr>',gd=(id,o,pos)=>'<p15:guide id="'+id+'"'+(o?' orient="horz"':'')+' pos="'+Math.round(pos*8)+'" userDrawn="1">'+c()+'</p15:guide>';
  return'<p:extLst><p:ext uri="{EFAFB233-063F-42B5-8137-9DF3F51BA10A}"><p15:sldGuideLst xmlns:p15="http://schemas.microsoft.com/office/powerpoint/2012/main">'+gd(1,0,l)+gd(2,0,r)+gd(3,1,t)+gd(4,1,b)+'</p15:sldGuideLst></p:ext></p:extLst>'}
 function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=BD.YT*gs;const yB=BD.YB*gs,sh=[];let cn=m>1&&items[i0].ncc!='',cd=true;
  for(let k=i0+1;k<i0+m;k++){if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;if(items[k].ngay!=items[i0].ngay)cd=false}
