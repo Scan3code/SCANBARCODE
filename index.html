@@ -904,11 +904,14 @@ function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn
    if(hasKm(it)){const sz=B.km*st,h=LH*sz*bdWrap(it.km,sz,BD.FC,true,cw).n;per[k].km={h,sz};hK=Math.max(hK,h)}});
   [['ncc',hN],['ten',hT],['gia',hG],['km',hK]].forEach(([k,h])=>{if(h>0)slots.push({k,h})});
   const gm=Math.max(1.5,.06*(anyP?cS:B.ten*st*3));let tot=0;slots.forEach(x=>tot+=x.h);tot+=gm*Math.max(0,slots.length-1);return{slots,per,tot,gm}};
- let cS=0;if(anyP){cS=Math.min(...u.map((x,k)=>x?Math.min(.94*cw/x.tong,B.gia*B.gmax,.62*H/x.hP):1e9))}
+ let cS=0;if(anyP){cS=Math.min(...u.map((x,k)=>x?Math.min(.94*cw/x.tong,B.gia*B.gmax,.74*H/x.hP):1e9))}
+ if(o.force&&anyP)cS=Math.min(cS,o.force.cS);
  let st=.3;
- for(let g=0;g<80;g++){let hi=anyP?Math.min(2.6,.26*cS/B.ten,.2*cS/B.km,.2*cS/B.nccg):2.6,lo=.25;
+ if(o.fix&&anyP){const cMax=cS;let sv=Math.min(1,o.force?o.force.st:1),c=4;for(;;){let lo=4,hi=cMax;if(meas(hi,sv).tot<=H)lo=hi;else for(let q=0;q<24;q++){const mid=(lo+hi)/2;if(meas(mid,sv).tot<=H)lo=mid;else hi=mid}c=lo;if(o.keep||c>=.85*cMax||sv<.62)break;sv*=.94}cS=c;st=sv}
+ else for(let g=0;g<80;g++){let hi=o.force?Math.min(1,o.force.st):o.fix?1:anyP?Math.min(2.6,.26*cS/B.ten,.2*cS/B.km,.2*cS/B.nccg):2.6,lo=.25;
   if(meas(cS,lo).tot>H&&anyP&&cS>4){cS*=.95;continue}
   if(hi<lo)hi=lo;for(let q=0;q<26;q++){const mid=(lo+hi)/2;if(meas(cS,mid).tot<=H)lo=mid;else hi=mid}st=lo;break}
+ if(o.probe)return{cS,st};
  const M=meas(cS,st),slack=Math.max(0,H-M.tot),ns=M.slots.length,cap=.45*(anyP?cS:B.ten*st*2),ex=Math.min(slack/(ns+1),cap),rest=slack-ex*(ns+1);
  const ys={};let y=top+rest/2+ex;M.slots.forEach(x=>{ys[x.k]=y;y+=x.h+M.gm+ex});
  its.forEach((it,k)=>{const r=rs[k],pe=M.per[k];
@@ -926,7 +929,7 @@ function bdBrands(items,i0,m,sep){const seen={},o=[];for(let k=i0;k<i0+m;k++){co
 /* A6 = thẻ nhỏ đứng 95 x 148 pt (đúng macro cũ): vùng nội dung y 54 -> 111, ngày ở y 113 */
 BD.A6_MODE='dung';BD.A6_SIZE={ngang:[419.53,297.64],dung:[95,148]};
 function bdA6(S,it,kind){
- if(BD.A6_MODE=='dung'){const B={ncc:4.5,nccg:5.5,ten:5,gia:32,km:5,ngay:0,sku:0,tle:.53,tdvt:.27,tcu:.22,gmax:1.15},sh=bdCellX(S,{X:0,Y:54,W:95,H:57},it,kind,{pad:2,coNcc:true,coNgay:false,coSku:false,B});
+ if(BD.A6_MODE=='dung'){const B={ncc:5,nccg:6.1,ten:5.5,gia:32,km:5,ngay:0,sku:0,tle:.53,tdvt:.27,tcu:.22,gmax:1.15},sh=bdCellX(S,{X:0,Y:54,W:95,H:57},it,kind,{pad:2,coNcc:true,coNgay:false,coSku:false,B,fix:1,keep:1});
   if(it.ngay)sh.push(bdTb(S,'Ngay',0,113,95,1.22*3.5*bdWrap(it.ngay,3.5,BD.FC,false,95).n,[bdPara([{t:it.ngay,sz:3.5,i:1}],2)],true));return sh}
  const[W,H]=BD.A6_SIZE.ngang,gs=H/540,ds=BD.NGAY*gs,dh=1.22*ds*(it.ngay?bdWrap(it.ngay,ds,BD.FC,false,W-16).n:0),y0=.455*H,y1=H-dh-10;
  const B={ncc:BD.TEN*gs*.85,nccg:BD.TEN*gs,ten:BD.TEN*gs,gia:BD.GIA*gs,km:BD.KM*gs,ngay:0,sku:0,tle:BD.TLE,tdvt:BD.TDVT,tcu:BD.TCU,gmax:1.25},
@@ -938,16 +941,32 @@ function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=BD.YT*gs;const yB=
  for(let k=i0+1;k<i0+m;k++){if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;if(items[k].ngay!=items[i0].ngay)cd=false}
  if(cn){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:items[i0].ncc,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
  const groups=m<=2?[[1,m]]:m==3?[[1,1],[2,3]]:[[1,2],[3,m]];
+ const GR=[];
  groups.forEach(([a,b])=>{const rs=[],its=[];for(let k=a;k<=b;k++){rs.push(bdRect(m,k,W,yT,yB));its.push(items[i0+k-1])}
-  const r0=rs[0],B={ncc:BD.TEN*gs*.85,nccg:BD.TEN*gs,ten:BD.TEN*gs,gia:BD.GIA*gs*r0.F,km:BD.KM*gs,ngay:BD.NGAY*gs*Math.max(.6,r0.F),sku:BD.SKU*gs,tle:BD.TLE,tdvt:BD.TDVT,tcu:BD.TCU,gmax:1.25};
-  bdGroup(S,rs,its,kind,{pad:6*gs,coNcc:!cn,coNgay:!cd,coSku:BD.SKU_ON,B}).forEach(x=>sh.push(x))});
+  const r0=rs[0],B={ncc:BD.NCC*gs*Math.max(.75,r0.F),nccg:BD.NCCG*gs*Math.max(.75,r0.F),ten:35*gs*Math.max(.65,r0.F),gia:BD.GIA*gs*r0.F,km:34*gs*Math.max(.65,r0.F),ngay:BD.NGAY*gs*Math.max(.6,r0.F),sku:BD.SKU*gs,tle:BD.TLE,tdvt:BD.TDVT,tcu:BD.TCU,gmax:1.25};
+  GR.push({rs,its,B})});
+ const op={pad:6*gs,coNcc:!cn,coNgay:!cd,coSku:BD.SKU_ON,fix:1};let fc={cS:1e9,st:1};
+ GR.forEach(g=>{const q=bdGroup(S,g.rs,g.its,kind,Object.assign({},op,{B:g.B,probe:1}));if(q.cS)fc.cS=Math.min(fc.cS,q.cS);fc.st=Math.min(fc.st,q.st)});
+ GR.forEach(g=>bdGroup(S,g.rs,g.its,kind,Object.assign({},op,{B:g.B,force:fc})).forEach(x=>sh.push(x)));
  bdLines(S,m,m,W,yT,yB,gs).forEach(x=>sh.push(x));
  if(cd&&items[i0].ngay){const sz=BD.NGAY*gs;sh.push(bdTb(S,'NgayChung',0,BD.YN*gs,W,1.22*sz*bdWrap(items[i0].ngay,sz,BD.FC,false,W).n,[bdPara([{t:items[i0].ngay,sz,i:1}],2)],true))}
  return sh}
 /* ---------- bảng liệt kê (bảng PowerPoint thật) ---------- */
-function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL=30*gs,tw=W-2*xL,sh=[],hai=kind==1,sku=BD.SKU_LK,LH=1.22,hs=22*gs,yB0=yT+6*gs;
+function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL=20*gs,tw=W-2*xL,sh=[],hai=kind==1,sku=BD.SKU_LK,LH=1.22,hs=19*gs,yB0=yT+6*gs;
  const its=items.slice(i0,i0+m),txt=its.map(it=>it.ten),gTxt=its.map(it=>hai?(it.gb>0?bdCham(it.gb)+'đ':''):''),kTxt=its.map(it=>{if(hai)return it.gk>0?bdCham(it.gk)+'đ':'';const[l]=bdGia(it,kind);return l>0?bdCham(l)+'đ':''});
  const fS=sku?.1:0,br=bdBrands(items,i0,m,'/');
+ /* cỡ ô cố định theo ảnh bảng giấy (A4 780x540): hàng 32, chữ 19, cột tên 65% / giá gốc 18% / giá KM 17% */
+ const ROW=32*gs,FS=19*gs;let b=22*gs,a=20*gs;
+ const brW=(bb,aa)=>bdTw('Nhãn hiệu: ',aa,BD.FC,true)+bdTw(br,bb,BD.FC,true);
+ const fG=hai?.18:.28,fK=hai?.17:0,fT=1-fS-fG-fK,nw=tw*fT-14;
+ let fs=FS;const need=f=>Math.max(...txt.map(t=>bdWrap(t,f,BD.FC,false,nw).n));
+ while(fs>10*gs&&need(fs)>1)fs*=.96;
+ const C={fG,fK,fT,nw};
+ let hdrH=0;
+ if(br){const room=tw*.64;let k=1;while(k>.8&&brW(b*k,a*k)>room)k-=.05;b*=k;a*=k;const lines=Math.max(1,Math.ceil(brW(b,a)/room));hdrH=LH*b*lines}
+ const yTab=Math.max(170*gs,yB0+Math.max(hdrH,LH*hs)+8*gs),avail=yB-yTab;
+ const hs2=txt.map(t=>Math.min(Math.max(ROW,1.22*fs*bdWrap(t,fs,BD.FC,false,nw).n+8*gs),avail/m));
+ if(0){
  /* cỡ chữ + độ rộng cột: cột giá đủ rộng để số không bị xuống dòng, tên dài tự thu nhỏ */
  const hdrW0=tw*.5;let b=BD.NCCG*gs,a=BD.NCC*gs,hl=1;
  const brW=(bb,aa)=>bdTw('Nhãn hiệu: ',aa,BD.FC,true)+bdTw(br,bb,BD.FC,true);
@@ -960,6 +979,7 @@ function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL
  let rowH=Math.min(avail/m,48*gs),fs=Math.min(rowH*.58,30*gs),C=calc(fs);
  while(fs>6&&C.hh>avail){fs*=.95;C=calc(fs)}
  const hs2=txt.map(t=>Math.max(Math.min(48*gs,avail/m),1.22*fs*bdWrap(t,fs,BD.FC,false,C.nw).n+10)),tot=hs2.reduce((x,y)=>x+y,0);if(tot>avail){const k=avail/tot;for(let q=0;q<m;q++)hs2[q]*=k}
+ }
  const cx=xL+tw*(fS+C.fT);
  if(br)sh.push(bdTb(S,'LK_Ncc',xL,yTab-hdrH-2,tw*.64,hdrH,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:br,sz:b,b:1,c:BD.DO}],1)],true));
  sh.push(bdTb(S,'LK_TD1',cx,yTab-LH*hs-2,tw*C.fG,LH*hs,[bdPara([{t:hai?'Giá gốc':'Giá',sz:hs,u:1}],2)],true));
