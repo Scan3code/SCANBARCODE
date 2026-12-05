@@ -856,7 +856,8 @@ const bdE=v=>Math.round(v*12700),bdX=s=>String(s).replace(/&/g,'&amp;').replace(
 function bdCw(ch,font,bold){let w;if(font==BD.FG){w=(ch>='0'&&ch<='9')?.54:(ch=='.'||ch==',')?.26:ch==' '?.2:.53}
  else if(ch==' ')w=.226;else if(ch>='0'&&ch<='9')w=.507;else if('ilj.,:;\'!|tfr()'.includes(ch))w=.3;else if('mwMW@'.includes(ch))w=.76;else if(ch!==ch.toLowerCase())w=.6;else w=.49;
  return w*(bold&&font!=BD.FG?1.05:1)*1.03}
-const bdTw=(s,sz,font,bold)=>{let w=0;for(const ch of String(s))w+=bdCw(ch,font,bold);return w*sz};
+const bdTwC={};
+const bdTw=(s,sz,font,bold)=>{const m=bdTwC[font+(bold?1:0)]||(bdTwC[font+(bold?1:0)]=new Map());let w=m.get(s);if(w===undefined){w=0;for(const ch of String(s))w+=bdCw(ch,font,bold);if(m.size>20000)m.clear();m.set(s,w)}return w*sz};
 function bdWrap(s,sz,font,bold,maxW){const out=[];let cur='';for(const wd of String(s).split(/\s+/).filter(Boolean)){const t=cur?cur+' '+wd:wd;
   if(cur&&bdTw(t,sz,font,bold)>maxW){out.push(cur);cur=wd}else cur=t}
  if(cur||!out.length)out.push(cur);let w=0;out.forEach(l=>{w=Math.max(w,bdTw(l,sz,font,bold))});
@@ -866,6 +867,27 @@ function bdRun(o){const sz=Math.max(100,Math.round(Math.max(o.sz,1)*100));return
 const bdPara=(runs,al)=>'<a:p><a:pPr algn="'+({1:'l',2:'ctr',3:'r'}[al]||'l')+'"/>'+runs.map(bdRun).join('')+'</a:p>';
 function bdTb(S,name,x,y,w,h,paras,wrap){S.n++;return'<p:sp><p:nvSpPr><p:cNvPr id="'+(S.n+1)+'" name="'+bdX(name)+'"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="'+bdE(x)+'" y="'+bdE(y)+'"/><a:ext cx="'+bdE(Math.max(w,1))+'" cy="'+bdE(Math.max(h,1))+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="'+(wrap?'square':'none')+'" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="t"><a:noAutofit/></a:bodyPr><a:lstStyle/>'+paras.join('')+'</p:txBody></p:sp>'}
 function bdLine(S,x1,y1,x2,y2){S.n++;return'<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="'+(S.n+1)+'" name="Ke_'+S.n+'"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm><a:off x="'+bdE(Math.min(x1,x2))+'" y="'+bdE(Math.min(y1,y2))+'"/><a:ext cx="'+bdE(Math.abs(x2-x1))+'" cy="'+bdE(Math.abs(y2-y1))+'"/></a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050"><a:solidFill><a:srgbClr val="'+BD.DEN+'"/></a:solidFill></a:ln></p:spPr></p:cxnSp>'}
+/* KM: ngắt dòng theo cụm từ (tối đa 2 dòng), tự thu chữ vừa đủ */
+const BD_NOI=['với','và','khi','cho','nếu','tại','từ','đến','áp','hoặc','trong','mỗi','theo'],BD_DINH=['với','và','khi','cho','nếu','tại','từ','đến','của','giá','mua','tặng','thứ','mỗi','trong','theo','hoặc','áp'];
+function bdKmSplit(t,sz,W){const tw=x=>bdTw(x,sz,BD.FC,true);if(tw(t)<=W)return{lines:[t],cost:0};const w=String(t).split(/\s+/).filter(Boolean);let best=null,bc=1e9;
+ for(let k=1;k<w.length;k++){const a=w.slice(0,k).join(' '),b=w.slice(k).join(' '),wa=tw(a),wb=tw(b);if(wa>W||wb>W)continue;
+  const p=w[k-1].toLowerCase().replace(/[^\p{L}\d]/gu,''),n=w[k].toLowerCase().replace(/[^\p{L}\d]/gu,'');let c=Math.abs(wa-wb)/(wa+wb);
+  if(BD_NOI.includes(n))c-=.4;if(w[k][0]=='(')c-=.4;if(/[;:]$/.test(w[k-1])||(/,$/.test(w[k-1])&&!/\d/.test(w[k-1])))c-=.3;
+  if(/\d/.test(w[k]))c+=.8;if(/\d/.test(w[k-1])&&!/\d/.test(w[k])&&w[k].length<4)c+=.3;if(BD_DINH.includes(p))c+=.7;
+  if((p=='sản'&&n=='phẩm')||(p=='cùng'&&n=='loại')||(p=='tính'&&n=='tiền'))c+=.8;
+  if(c<bc){bc=c;best={lines:[a,b],cost:c}}}
+ return best}
+const bdKmC=new Map();
+function bdKmLay(t,cw,mx,mn,pref1){const ky=t+'|'+cw.toFixed(2)+'|'+mx.toFixed(3)+'|'+mn.toFixed(2)+'|'+(pref1?1:0);let rr=bdKmC.get(ky);if(!rr){rr=bdKmLay0(t,cw,mx,mn,pref1);if(bdKmC.size>5000)bdKmC.clear();bdKmC.set(ky,rr)}return rr}
+function bdKmLay0(t,cw,mx,mn,pref1){const W=cw*.97;let one=null,sem=null,ok=null,first=null;
+ for(let z=mx;z>=mn*.9;z-=.1){const r=bdKmSplit(t,z,W);if(!r)continue;const o={sz:z,lines:r.lines};
+  if(r.lines.length==1){one=one||o;break}
+  if(!sem&&r.cost<-.05){sem=o;break}
+  if(z>=mn){first=first||o;if(!ok&&r.cost<=.3)ok=o}}
+ if(one&&(one.sz>=.8*mx||!(sem||ok||first)))return one;
+ if(sem)return sem;if(ok)return ok;if(first)return first;if(one)return one;
+ for(let z=mn;z>=3.5;z-=.1){const r=bdKmSplit(t,z,W);if(r)return{sz:z,lines:r.lines}}
+ return{sz:mn,lines:[t]}}
 /* ---------- bố cục ô ---------- */
 function bdRect(so,i,W,yT,yB){const hh=(yB-yT)/2;
  if(so==1)return{X:0,Y:yT,W:W,H:yB-yT,F:BD.F[1]};
@@ -901,7 +923,7 @@ function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn
    if(o.coNcc&&it.ncc){const a=B.ncc*st,b=B.nccg*st,w=bdTw(lbl,a,BD.FC,true)+bdTw(it.ncc,b,BD.FC,true),h=LH*b*Math.max(1,Math.ceil(w/cw));per[k].ncc={h,a,b};hN=Math.max(hN,h)}
    if(it.ten){const sz=B.ten*st,h=LH*sz*bdWrap(it.ten,sz,BD.FC,false,cw).n;per[k].ten={h,sz};hT=Math.max(hT,h)}
    if(u[k]){const P=bdPrice(it,kind,cS,B);per[k].gia={h:P.hP,P};hG=Math.max(hG,P.hP)}
-   if(hasKm(it)){const sz=B.km*st,h=LH*sz*bdWrap(it.km,sz,BD.FC,true,cw).n;per[k].km={h,sz};hK=Math.max(hK,h)}});
+   if(hasKm(it)){const mx=B.km*st,Ly=bdKmLay(it.km,cw,mx,o.kmAuto?(B.kmMin||5.5):mx*.55,o.kmAuto),h=LH*Ly.sz*Ly.lines.length;per[k].km={h,sz:Ly.sz,lines:Ly.lines};hK=Math.max(hK,h)}});
   [['ncc',hN],['ten',hT],['gia',hG],['km',hK]].forEach(([k,h])=>{if(h>0)slots.push({k,h})});
   const gm=Math.max(1.5,.06*(anyP?cS:B.ten*st*3));let tot=0;slots.forEach(x=>tot+=x.h);tot+=gm*Math.max(0,slots.length-1);return{slots,per,tot,gm}};
  let cS=0;if(anyP){cS=Math.min(...u.map((x,k)=>x?Math.min(.94*cw/x.tong,B.gia*B.gmax,.74*H/x.hP):1e9))}
@@ -917,7 +939,7 @@ function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn
  its.forEach((it,k)=>{const r=rs[k],pe=M.per[k];
   if(pe.ncc)sh.push(bdTb(S,'Ncc',r.X+pad,ys.ncc,cw,pe.ncc.h,[bdPara([{t:lbl,sz:pe.ncc.a,b:1,u:1},{t:it.ncc,sz:pe.ncc.b,b:1,c:BD.DO}],2)],true));
   if(pe.ten)sh.push(bdTb(S,'Ten',r.X+pad,ys.ten,cw,pe.ten.h,[bdPara([{t:it.ten,sz:pe.ten.sz}],2)],true));
-  if(pe.km)sh.push(bdTb(S,'KM',r.X+pad,ys.km,cw,pe.km.h,[bdPara([{t:it.km,sz:pe.km.sz,b:1,i:1}],2)],true));
+  if(pe.km)sh.push(bdTb(S,'KM',r.X+pad,ys.km,cw,pe.km.h,pe.km.lines.map(l=>bdPara([{t:l,sz:pe.km.sz,b:1,i:1}],2)),true));
   if(pe.gia){const P=pe.gia.P,yy=ys.gia,x0=Math.max(r.X,r.X+pad+(cw-P.tong)/2),colL=x0+P.wI+P.gap,bw=P.wI*1.7,cw2=P.colW*1.6,cx2=colL+P.colW/2-cw2/2;
    sh.push(bdTb(S,'GiaNguyen',x0+P.wI-bw,yy+P.off-.22*P.cS,bw,LH*P.cS,[bdPara([{t:P.sI,sz:P.cS,f:BD.FG}],3)],true));
    if(P.sD)sh.push(bdTb(S,'GiaLe',colL,yy+P.off-.22*P.cD,cw2,LH*P.cD,[bdPara([{t:P.sD,sz:P.cD,f:BD.FG,u:1}],1)],true));
@@ -929,7 +951,7 @@ function bdBrands(items,i0,m,sep){const seen={},o=[];for(let k=i0;k<i0+m;k++){co
 /* A6 = thẻ nhỏ đứng 95 x 148 pt (đúng macro cũ): vùng nội dung y 54 -> 111, ngày ở y 113 */
 BD.A6_MODE='dung';BD.A6_SIZE={ngang:[419.53,297.64],dung:[95,148]};
 function bdA6(S,it,kind){
- if(BD.A6_MODE=='dung'){const B={ncc:5.4,nccg:6.4,ten:6,gia:32,km:5.5,ngay:0,sku:0,tle:.53,tdvt:.27,tcu:.22,gmax:1.5},sh=bdCellX(S,{X:0,Y:52,W:95,H:79},it,kind,{pad:2,coNcc:true,coNgay:false,coSku:false,B,fix:1,keep:1});
+ if(BD.A6_MODE=='dung'){const B={ncc:5.4,nccg:6.4,ten:6,gia:32,km:7.5,kmMin:5.5,ngay:0,sku:0,tle:.53,tdvt:.27,tcu:.22,gmax:1.5},sh=bdCellX(S,{X:0,Y:52,W:95,H:79},it,kind,{pad:2,coNcc:true,coNgay:false,coSku:false,B,fix:1,keep:1,kmAuto:1});
   if(it.ngay)sh.push(bdTb(S,'Ngay',0,133,95,1.22*4*bdWrap(it.ngay,4,BD.FC,false,95).n,[bdPara([{t:it.ngay,sz:4,i:1}],2)],true));
   if(BD.SKU_ON&&it.sku)sh.push(bdTb(S,'Sku',4,5,60,1.22*4.5,[bdPara([{t:String(it.sku),sz:4.5,c:'404040'}],1)],false));return sh}
  const[W,H]=BD.A6_SIZE.ngang,gs=H/540,ds=BD.NGAY*gs,dh=1.22*ds*(it.ngay?bdWrap(it.ngay,ds,BD.FC,false,W-16).n:0),y0=.455*H,y1=H-dh-10;
