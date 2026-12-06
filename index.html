@@ -206,6 +206,16 @@ const API='https://script.google.com/macros/s/AKfycbzMixo2qTm43242LjvrH6E_ypONCj
 const $=s=>document.querySelector(s),LS=new Proxy(localStorage,{set(t,k,v){try{t[k]=v}catch(e){}return true}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+/* giá KM có dấu % (gõ 15% hoặc -15% đều được): trả về chữ hiển thị "-15%", không có thì trả về rỗng */
+const pctOf=e=>{if(!e)return'';const g=e.gia,d=!(e.ed&&e.ed.gia)&&e.dp&&e.dp[5],s=typeof g=='string'&&g.includes('%')?g:(typeof d=='string'&&d.includes('%')?d:'');if(!s)return'';const m=/\d+(?:[.,]\d+)?/.exec(s);return m?'-'+m[0].replace('.',',')+'%':''};
+/* dòng "... GIẢM 25%" trong Sheet3 (không có SKU): đọc ra phần trăm, ngày áp dụng, tên hàng; h6 = mã ngắn ổn định để làm SKU ảo cho dòng đó */
+const h6=s=>{let x=5381;for(const c of String(s))x=((x<<5)+x+c.charCodeAt(0))>>>0;return x.toString(36).slice(0,5)};
+function pctRow(t){const m=/gi[ảa]m\s*(?:đ[ếe]n\s*)?(\d+(?:[.,]\d+)?)\s*%/i.exec(t);if(!m)return null;
+ const ad=(/T[ừu]\s*\d{1,2}\/\d{1,2}\/\d{4}\s*đ[ếe]n\s*\d{1,2}\/\d{1,2}\/\d{4}|T[ừu]\s*\d{1,2}\/\d{1,2}\/\d{4}|đ[ếe]n\s*\d{1,2}\/\d{1,2}\/\d{4}/i.exec(t)||[''])[0];
+ const dp=s=>String(s).replace(/\(?\s*dept\s*\d{2,3}(?:\s*[-\/]\s*\d{1,3})*(?:\s*(?:&|,|và)\s*\d{2,3}(?:\s*[-\/]\s*\d{1,3})*)*\s*\)?/ig,' ').replace(/\(\s*\)/g,' ').replace(/\s+/g,' ').replace(/^[\s\-–:,&]+|[\s\-–:,&]+$/g,'').trim();
+ let ten=dp(t.slice(0,m.index));
+ if(!ten)ten=dp(t.slice(m.index+m[0].length).split(' · ')[0]);
+ return{pc:'-'+m[1].replace('.',',')+'%',ad,ten,pd:t.slice(0,m.index).replace(/\s+/g,' ').trim()||ten,rs:t.slice(m.index+m[0].length).replace(/^[\s·]+/,'').trim()}}
 const isN=x=>typeof x=='number'||(x!=null&&x!==''&&/^[\d.,\s]+$/.test(String(x))&&/\d/.test(String(x)));
 const fm=v=>typeof v=='number'?Math.round(v).toLocaleString('vi-VN'):(v==null?'':v),esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const blank=()=>({sku:'',e:null,n:'1a6',err:''}),clone=o=>JSON.parse(JSON.stringify(o));
@@ -333,9 +343,11 @@ function parse(v,X){const ck0=chkKeys();D={idx:{},list:[],rows:[],hdr:null,hdrFm
  Object.keys(H3).filter(k=>/^x\d/.test(k)).forEach(k=>delete H3[k]);
  v.forEach((r,ri)=>{const fr=(fmt&&fmt[ri])||null,dp=(dsp&&dsp[ri])||null,b=T(r[1]);if(!r.some(c=>T(c)!==''))return;
   if(norm(b).includes('ma sku')){D.hdr=r;D.hdrFm=fr;return}
-  if(b&&(isN(r[4])||isN(r[5]))){const e={id:D.list.length,sku:b,ten:r[2],dvt:r[3],goc:r[4],gia:r[5],qt:r[6],ad:r[7],nh:r[8]||cn,v:T(r[0])||cv,r,fm:fr,dp};D.list.push(e);D.rows.push(e);
+  if(b&&(isN(r[4])||isN(r[5])||/%/.test(String(r[5]==null?'':r[5])))){const e={id:D.list.length,sku:b,ten:r[2],dvt:r[3],goc:r[4],gia:r[5],qt:r[6],ad:r[7],nh:r[8]||cn,v:T(r[0])||cv,r,fm:fr,dp};D.list.push(e);D.rows.push(e);
    const L=D.idx[b]||(D.idx[b]=[]);if(!L.some(x=>x.gia==e.gia&&x.qt==e.qt&&x.ad==e.ad))L.push(e);for(let j=9;j<r.length;j++)if(T(r[j])!=='')xs.add(j)}
-  else{const t=b||r.map(T).filter(Boolean).join(' · '),a=/VENDOR:\s*(\d+)/i.exec(t),bb=/NH[ÃA]N HI[ỆE]U:\s*(.+)$/i.exec(t);if(a)cv=a[1];if(bb)cn=bb[1].trim();D.rows.push({h:1,t,hf:fr?(fr[1]||fr[0]||fr.find(x=>x)||null):null})}});
+  else{const t=b||r.map(T).filter(Boolean).join(' · '),a=/VENDOR:\s*(\d+)/i.exec(t),bb=/NH[ÃA]N HI[ỆE]U:\s*(.+)$/i.exec(t);if(a)cv=a[1];if(bb)cn=bb[1].trim();const pm=(!a&&!bb&&!b)?pctRow(t):null;
+   if(pm){const e={id:D.list.length,sku:'%'+(cv||'0')+'-'+h6(pm.ten+'|'+pm.pc),ten:pm.ten,dvt:'',goc:'',gia:pm.pc,qt:'',ad:pm.ad,nh:cn,v:cv,r,fm:null,dp:null};D.list.push(e);D.rows.push({h:1,t,hf:fr?(fr[1]||fr[0]||fr.find(x=>x)||null):null,pi:e.id,pd:pm.pd,pg:'GIẢM '+pm.pc.slice(1),rs:pm.rs});(D.idx[e.sku]||(D.idx[e.sku]=[])).push(e)}
+   else D.rows.push({h:1,t,hf:fr?(fr[1]||fr[0]||fr.find(x=>x)||null):null})}});
  Object.keys(D.idx).forEach(k=>{D.idx[k]=waveMerge(D.idx[k])});
  Object.keys(SRCI).forEach(k=>{const t=D.hdr?T(D.hdr[SRCI[k]]):'';if(t)H3[k][0]=t});
  D.xc=[...xs].sort((a,b)=>a-b);D.xc.forEach(j=>{H3['x'+j]=[(D.hdr&&T(D.hdr[j]))||'Cột '+(j+1),e=>e.r[j]==null?'':dd(e,j,fm(e.r[j])),120]});syncCols();chkMap(ck0)}
@@ -348,7 +360,7 @@ async function load(tab){if(tab)LS.src=tab;draw();if(!LS.src)return pickTab();
  catch(e){msg('Chưa kết nối được Google Sheet, đang dùng dữ liệu đã lưu')}
  draw()}
 const isMem=x=>/đồng|bạc|vàng|vang|bạch kim|thẻ|thành viên/i.test(x.qt||''),memSort=L=>[...L].sort((a,b)=>(/v[àa]ng|b[ạa]ch kim/i.test(b.qt||'')?1:0)-(/v[àa]ng|b[ạa]ch kim/i.test(a.qt||'')?1:0)),PEND=[];
-function fill(sh,i,sku){const R=S[sh],r=R[i];sku=String(sku).trim();Object.assign(r,{sku,e:null,err:'',warn:0,tm:0,g:undefined,ed:undefined});
+function fill(sh,i,sku){const R=S[sh],r=R[i];sku=String(sku).trim();Object.assign(r,{sku,e:null,err:'',warn:0,tm:0,g:undefined,ed:undefined,fr:undefined});
  if(!sku)return 0;const L0=D.idx[sku];if(!L0){r.err='không có trong file';return 0}
  if(SGPICK&&String(SGPICK.sku).trim()==sku){r.e=SGPICK;r.wl=1;SGPICK=null;return 0}r.wl=undefined;const L=uniq(L0);
  if(L.length==1){r.e=L[0];return 0}
@@ -559,7 +571,7 @@ function bar(){const sh=S.tab,b=$('#bar'),fb=$('#fb'),tr=$('#tray'),on=(id,f)=>{
 const STY={"P":[{"font":{"name":"Calibri","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center"}},{"font":{"name":"Calibri","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"left"}},{"font":{"name":"Calibri","size":11.0,"bold":true,"color":{"argb":"FF000000"}},"fill":{"type":"pattern","pattern":"solid","fgColor":{"argb":"FFDEEAF6"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center"}},{"font":{"name":"Calibri","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center"}},{"font":{"name":"Calibri","size":11.0,"bold":true,"color":{"argb":"FF000000"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center"}},{"font":{"name":"Calibri","size":11.0,"bold":true,"color":{"argb":"FF000000"}},"numFmt":"General","alignment":{"horizontal":"center"}},{"font":{"name":"Times New Roman","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"hair","color":{"argb":"FF000000"}},"right":{"style":"hair","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"hair","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center","vertical":"center"}},{"font":{"name":"Times New Roman","size":11.0,"color":{"argb":"FF000000"}},"border":{"right":{"style":"hair","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"hair","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center"}},{"font":{"name":"Times New Roman","size":11.0,"color":{"argb":"FF000000"}},"border":{"right":{"style":"hair","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General"},{"font":{"name":"Times New Roman","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"hair","color":{"argb":"FF000000"}},"right":{"style":"hair","color":{"argb":"FF000000"}},"top":{"style":"hair","color":{"argb":"FF000000"}},"bottom":{"style":"hair","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"vertical":"center"}},{"font":{"name":"Times New Roman","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"hair","color":{"argb":"FF000000"}},"right":{"style":"hair","color":{"argb":"FF000000"}},"top":{"style":"hair","color":{"argb":"FF000000"}},"bottom":{"style":"hair","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center","vertical":"center"}},{"font":{"name":"Times New Roman","size":11.0,"bold":true,"color":{"argb":"FF000000"}},"fill":{"type":"pattern","pattern":"solid","fgColor":{"argb":"FFDEEAF6"}},"border":{"right":{"style":"hair","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"hair","color":{"argb":"FF000000"}}},"numFmt":"_(* #,##0_);_(* \\(#,##0\\);_(* \"-\"??_);_(@_)","alignment":{"horizontal":"right"}},{"font":{"name":"Times New Roman","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"hair","color":{"argb":"FF000000"}},"right":{"style":"hair","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"hair","color":{"argb":"FF000000"}}},"numFmt":"_(* #,##0_);_(* \\(#,##0\\);_(* \"-\"??_);_(@_)","alignment":{"vertical":"center"}},{"font":{"name":"Times New Roman","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"hair","color":{"argb":"FF000000"}},"top":{"style":"hair","color":{"argb":"FF000000"}},"bottom":{"style":"hair","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"vertical":"center"}},{"font":{"name":"Arial","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"vertical":"center"}},{"font":{"name":"Calibri","size":11.0,"color":{"argb":"FF000000"}},"numFmt":"General"},{"font":{"name":"Arial","size":11.0,"color":{"argb":"FF000000"}},"numFmt":"General"},{"font":{"name":"Arial","size":11.0,"bold":true,"color":{"argb":"FF000000"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"wrapText":true}},{"font":{"name":"Arial","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General"},{"font":{"name":"Times New Roman","size":14.0},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center","vertical":"center"}},{"font":{"name":"Calibri","size":11.0,"color":{"argb":"FF000000"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General"},{"font":{"name":"Times New Roman","size":14.0,"bold":true},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"vertical":"center"}},{"font":{"name":"Times New Roman","size":14.0,"bold":true},"numFmt":"@","alignment":{"vertical":"center"}},{"font":{"name":"Times New Roman","size":14.0,"bold":true},"fill":{"type":"pattern","pattern":"solid","fgColor":{"argb":"FFFF99FF"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"@","alignment":{"horizontal":"center","vertical":"center","wrapText":true}},{"font":{"name":"Times New Roman","size":14.0},"numFmt":"General"},{"font":{"name":"Times New Roman","size":14.0,"bold":true},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center","vertical":"center","wrapText":true}},{"font":{"name":"Times New Roman","size":14.0,"bold":true},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center","vertical":"center","wrapText":true}},{"font":{"name":"Times New Roman","size":14.0,"bold":true},"fill":{"type":"pattern","pattern":"solid","fgColor":{"argb":"FFFF99FF"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"center","vertical":"center","wrapText":true}},{"font":{"name":"Times New Roman","size":14.0},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"left","vertical":"center"}},{"font":{"name":"Times New Roman","size":14.0},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"0%","alignment":{"horizontal":"center","vertical":"center"}},{"font":{"name":"Times New Roman","size":14.0},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"_(* #,##0_);_(* \\(#,##0\\);_(* \"-\"??_);_(@_)","alignment":{"horizontal":"right","vertical":"center"}},{"font":{"name":"Times New Roman","size":14.0},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"_(* #,##0_);_(* \\(#,##0\\);_(* \"-\"??_);_(@_)","alignment":{"vertical":"center"}},{"font":{"name":"Times New Roman","size":14.0,"bold":true,"color":{"argb":"FFFF0000"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"left","vertical":"center"}},{"font":{"name":"Times New Roman","size":12.0,"bold":true,"color":{"argb":"FF0000FF"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"right":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"General","alignment":{"horizontal":"left","vertical":"center"}},{"font":{"name":"Times New Roman","size":14.0,"bold":true},"fill":{"type":"pattern","pattern":"solid","fgColor":{"argb":"FFFF99FF"}},"border":{"left":{"style":"thin","color":{"argb":"FF000000"}},"top":{"style":"thin","color":{"argb":"FF000000"}},"bottom":{"style":"thin","color":{"argb":"FF000000"}}},"numFmt":"@","alignment":{"horizontal":"center","vertical":"center"}}],"A3":{"w":[[1,1,2.6953125],[2,2,9.19140625],[3,3,23.046875],[4,4,48.9140625],[5,5,5.8828125],[6,6,8.703125],[7,7,10.171875],[8,8,6.86328125],[9,9,10.171875],[10,10,6.86328125],[11,11,18.38671875],[12,12,52.71484375],[13,14,23.78125],[15,26,12.50390625]],"h":{"A":[0,"NH"],"B":[0,"SKU"],"C":[0,"NhanHieu"],"D":[0,"TenHang"],"E":[0,"Mo ta"],"F":[1,"QuyCach"],"G":[2," GiaBan "],"H":[0," GiaBan1 "],"I":[2," GiaGoc "],"J":[0," GiaGoc1 "],"K":[0,"QuaTang"],"L":[3,"ApDung"],"M":[4,"Ghi chú"],"N":[5,null]},"d":{"A":6,"B":7,"C":8,"D":8,"E":9,"F":10,"G":11,"H":12,"I":11,"J":12,"K":12,"L":13,"M":14,"N":15},"b":{"A":6,"B":7,"C":8,"D":8,"E":9,"F":10,"G":11,"H":12,"I":11,"J":12,"K":12,"L":13,"M":14,"N":15},"ht":15.75},"A4":{"w":[[1,1,2.6953125],[2,2,10.171875],[3,3,23.046875],[4,4,48.9140625],[5,5,5.8828125],[6,6,8.703125],[7,7,10.171875],[8,8,6.86328125],[9,9,10.171875],[10,10,6.86328125],[11,11,28.1953125],[12,12,34.9375],[13,14,23.78125],[15,26,12.50390625]],"h":{"A":[0,"NH"],"B":[0,"SKU"],"C":[0,"NhanHieu"],"D":[0,"TenHang"],"E":[0,"Mo ta"],"F":[1,"QuyCach"],"G":[2," GiaBan "],"H":[0," GiaBan1 "],"I":[2," GiaGoc "],"J":[0," GiaGoc1 "],"K":[0,"QuaTang"],"L":[3,"ApDung"],"M":[4,"Ghi chú"],"N":[5,null]},"d":{"A":6,"B":7,"C":8,"D":8,"E":9,"F":10,"G":11,"H":12,"I":11,"J":12,"K":15,"L":13,"M":16,"N":15},"b":{"A":6,"B":15,"C":8,"D":8,"E":9,"F":10,"G":11,"H":12,"I":11,"J":12,"K":15,"L":13,"M":16,"N":15},"ht":15.75},"A6":{"w":[[1,1,2.6953125],[2,2,9.19140625],[3,3,23.046875],[4,4,48.9140625],[5,5,5.8828125],[6,6,8.703125],[7,7,10.171875],[8,8,6.86328125],[9,9,10.171875],[10,10,6.86328125],[11,11,40.453125],[12,12,34.9375],[13,14,23.78125],[15,26,12.50390625]],"h":{"A":[0,"NH"],"B":[0,"SKU"],"C":[0,"NhanHieu"],"D":[0,"TenHang"],"E":[0,"Mo ta"],"F":[1,"QuyCach"],"G":[2," GiaBan "],"H":[0," GiaBan1 "],"I":[2," GiaGoc "],"J":[0," GiaGoc1 "],"K":[0,"QuaTang"],"L":[3,"ApDung"],"M":[4,"Ghi chú"],"N":[5,null]},"d":{"A":6,"B":17,"C":8,"D":8,"E":9,"F":10,"G":11,"H":12,"I":11,"J":12,"K":15,"L":13,"M":18,"N":15},"b":{"A":6,"B":19,"C":8,"D":8,"E":9,"F":10,"G":11,"H":12,"I":11,"J":12,"K":15,"L":13,"M":20,"N":15},"ht":15.75},"S3":{"w":[[1,1,12.50390625],[2,2,14.7109375],[3,3,49.28125],[4,4,8.2109375],[5,6,25.98828125],[7,7,52.22265625],[8,8,44.62109375],[9,9,37.87890625]],"h":{"A":21,"B":22,"C":22,"D":22,"E":22,"F":22,"G":22,"H":22,"I":23,"J":24},"v":{"A":21,"B":25,"C":25,"D":25,"E":25,"F":25,"G":25,"H":26,"I":27},"d":{"A":21,"B":19,"C":28,"D":29,"E":30,"F":31,"G":32,"H":33,"I":34,"J":24}}};
 const THEME="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Office Theme\"><a:themeElements><a:clrScheme name=\"Office\"><a:dk1><a:sysClr val=\"windowText\" lastClr=\"000000\"/></a:dk1><a:lt1><a:sysClr val=\"window\" lastClr=\"FFFFFF\"/></a:lt1><a:dk2><a:srgbClr val=\"1F497D\"/></a:dk2><a:lt2><a:srgbClr val=\"EEECE1\"/></a:lt2><a:accent1><a:srgbClr val=\"4F81BD\"/></a:accent1><a:accent2><a:srgbClr val=\"C0504D\"/></a:accent2><a:accent3><a:srgbClr val=\"9BBB59\"/></a:accent3><a:accent4><a:srgbClr val=\"8064A2\"/></a:accent4><a:accent5><a:srgbClr val=\"4BACC6\"/></a:accent5><a:accent6><a:srgbClr val=\"F79646\"/></a:accent6><a:hlink><a:srgbClr val=\"0000FF\"/></a:hlink><a:folHlink><a:srgbClr val=\"800080\"/></a:folHlink></a:clrScheme><a:fontScheme name=\"Office\"><a:majorFont><a:latin typeface=\"Cambria\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/><a:font script=\"Jpan\" typeface=\"ＭＳ Ｐゴシック\"/><a:font script=\"Hang\" typeface=\"맑은 고딕\"/><a:font script=\"Hans\" typeface=\"宋体\"/><a:font script=\"Hant\" typeface=\"新細明體\"/><a:font script=\"Arab\" typeface=\"Times New Roman\"/><a:font script=\"Hebr\" typeface=\"Times New Roman\"/><a:font script=\"Thai\" typeface=\"Tahoma\"/><a:font script=\"Ethi\" typeface=\"Nyala\"/><a:font script=\"Beng\" typeface=\"Vrinda\"/><a:font script=\"Gujr\" typeface=\"Shruti\"/><a:font script=\"Khmr\" typeface=\"MoolBoran\"/><a:font script=\"Knda\" typeface=\"Tunga\"/><a:font script=\"Guru\" typeface=\"Raavi\"/><a:font script=\"Cans\" typeface=\"Euphemia\"/><a:font script=\"Cher\" typeface=\"Plantagenet Cherokee\"/><a:font script=\"Yiii\" typeface=\"Microsoft Yi Baiti\"/><a:font script=\"Tibt\" typeface=\"Microsoft Himalaya\"/><a:font script=\"Thaa\" typeface=\"MV Boli\"/><a:font script=\"Deva\" typeface=\"Mangal\"/><a:font script=\"Telu\" typeface=\"Gautami\"/><a:font script=\"Taml\" typeface=\"Latha\"/><a:font script=\"Syrc\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Orya\" typeface=\"Kalinga\"/><a:font script=\"Mlym\" typeface=\"Kartika\"/><a:font script=\"Laoo\" typeface=\"DokChampa\"/><a:font script=\"Sinh\" typeface=\"Iskoola Pota\"/><a:font script=\"Mong\" typeface=\"Mongolian Baiti\"/><a:font script=\"Viet\" typeface=\"Times New Roman\"/><a:font script=\"Uigh\" typeface=\"Microsoft Uighur\"/></a:majorFont><a:minorFont><a:latin typeface=\"Calibri\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/><a:font script=\"Jpan\" typeface=\"ＭＳ Ｐゴシック\"/><a:font script=\"Hang\" typeface=\"맑은 고딕\"/><a:font script=\"Hans\" typeface=\"宋体\"/><a:font script=\"Hant\" typeface=\"新細明體\"/><a:font script=\"Arab\" typeface=\"Arial\"/><a:font script=\"Hebr\" typeface=\"Arial\"/><a:font script=\"Thai\" typeface=\"Tahoma\"/><a:font script=\"Ethi\" typeface=\"Nyala\"/><a:font script=\"Beng\" typeface=\"Vrinda\"/><a:font script=\"Gujr\" typeface=\"Shruti\"/><a:font script=\"Khmr\" typeface=\"DaunPenh\"/><a:font script=\"Knda\" typeface=\"Tunga\"/><a:font script=\"Guru\" typeface=\"Raavi\"/><a:font script=\"Cans\" typeface=\"Euphemia\"/><a:font script=\"Cher\" typeface=\"Plantagenet Cherokee\"/><a:font script=\"Yiii\" typeface=\"Microsoft Yi Baiti\"/><a:font script=\"Tibt\" typeface=\"Microsoft Himalaya\"/><a:font script=\"Thaa\" typeface=\"MV Boli\"/><a:font script=\"Deva\" typeface=\"Mangal\"/><a:font script=\"Telu\" typeface=\"Gautami\"/><a:font script=\"Taml\" typeface=\"Latha\"/><a:font script=\"Syrc\" typeface=\"Estrangelo Edessa\"/><a:font script=\"Orya\" typeface=\"Kalinga\"/><a:font script=\"Mlym\" typeface=\"Kartika\"/><a:font script=\"Laoo\" typeface=\"DokChampa\"/><a:font script=\"Sinh\" typeface=\"Iskoola Pota\"/><a:font script=\"Mong\" typeface=\"Mongolian Baiti\"/><a:font script=\"Viet\" typeface=\"Arial\"/><a:font script=\"Uigh\" typeface=\"Microsoft Uighur\"/></a:minorFont></a:fontScheme><a:fmtScheme name=\"Office\"><a:fillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:tint val=\"50000\"/><a:satMod val=\"300000\"/></a:schemeClr></a:gs><a:gs pos=\"35000\"><a:schemeClr val=\"phClr\"><a:tint val=\"37000\"/><a:satMod val=\"300000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:tint val=\"15000\"/><a:satMod val=\"350000\"/></a:schemeClr></a:gs></a:gsLst><a:lin ang=\"16200000\" scaled=\"1\"/></a:gradFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:shade val=\"51000\"/><a:satMod val=\"130000\"/></a:schemeClr></a:gs><a:gs pos=\"80000\"><a:schemeClr val=\"phClr\"><a:shade val=\"93000\"/><a:satMod val=\"130000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:shade val=\"94000\"/><a:satMod val=\"135000\"/></a:schemeClr></a:gs></a:gsLst><a:lin ang=\"16200000\" scaled=\"0\"/></a:gradFill></a:fillStyleLst><a:lnStyleLst><a:ln w=\"9525\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:schemeClr val=\"phClr\"><a:shade val=\"95000\"/><a:satMod val=\"105000\"/></a:schemeClr></a:solidFill><a:prstDash val=\"solid\"/></a:ln><a:ln w=\"25400\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"solid\"/></a:ln><a:ln w=\"38100\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"solid\"/></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst><a:outerShdw blurRad=\"40000\" dist=\"20000\" dir=\"5400000\" rotWithShape=\"0\"><a:srgbClr val=\"000000\"><a:alpha val=\"38000\"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle><a:effectStyle><a:effectLst><a:outerShdw blurRad=\"40000\" dist=\"23000\" dir=\"5400000\" rotWithShape=\"0\"><a:srgbClr val=\"000000\"><a:alpha val=\"35000\"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle><a:effectStyle><a:effectLst><a:outerShdw blurRad=\"40000\" dist=\"23000\" dir=\"5400000\" rotWithShape=\"0\"><a:srgbClr val=\"000000\"><a:alpha val=\"35000\"/></a:srgbClr></a:outerShdw></a:effectLst><a:scene3d><a:camera prst=\"orthographicFront\"><a:rot lat=\"0\" lon=\"0\" rev=\"0\"/></a:camera><a:lightRig rig=\"threePt\" dir=\"t\"><a:rot lat=\"0\" lon=\"0\" rev=\"1200000\"/></a:lightRig></a:scene3d><a:sp3d><a:bevelT w=\"63500\" h=\"25400\"/></a:sp3d></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:tint val=\"40000\"/><a:satMod val=\"350000\"/></a:schemeClr></a:gs><a:gs pos=\"40000\"><a:schemeClr val=\"phClr\"><a:tint val=\"45000\"/><a:shade val=\"99000\"/><a:satMod val=\"350000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:shade val=\"20000\"/><a:satMod val=\"255000\"/></a:schemeClr></a:gs></a:gsLst><a:path path=\"circle\"><a:fillToRect l=\"50000\" t=\"-80000\" r=\"50000\" b=\"180000\"/></a:path></a:gradFill><a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:tint val=\"80000\"/><a:satMod val=\"300000\"/></a:schemeClr></a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:shade val=\"30000\"/><a:satMod val=\"200000\"/></a:schemeClr></a:gs></a:gsLst><a:path path=\"circle\"><a:fillToRect l=\"50000\" t=\"50000\" r=\"50000\" b=\"50000\"/></a:path></a:gradFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>";
 const BAD=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',NR='http://schemas.openxmlformats.org/officeDocument/2006/relationships',RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships/',LT='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const xe=t=>String(t).replace(BAD,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),U8=t=>new TextEncoder().encode(t);
+const xe=t=>String(t).replace(BAD,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),U8=t=>typeof t=='string'?new TextEncoder().encode(t):t;
 const CN=n=>{let t='';while(n>0){const m=(n-1)%26;t=LT[m]+t;n=(n-m-1)/26|0}return t};
 let CRT=null;function crc(b){if(!CRT){CRT=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRT[n]=c>>>0}}let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
 function zip(files){const out=[],cen=[],le=(n,b)=>{const a=[];for(let i=0;i<b;i++)a.push((n>>>(8*i))&255);return a},d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();let off=0;
@@ -766,7 +778,7 @@ function aRows0(sh){const C=STY[sh],R=S[sh],V=mkVal(sh),merges=[];let last=-1;R.
   const shown=new Set(list.map(x=>x[0])),hid=[];for(let m=i;m<=last;m++)if((m==i||(PL[m]&&PL[m].abs===i))&&!shown.has(m))hid.push(m);
   list.forEach(([k,tn,gn])=>{let r=R[k];const e=r.e;if(k==i&&hid.some(m=>R[m].xd))r=Object.assign({},r,{xd:Object.assign({},r.xd,...hid.map(m=>R[m].xd))});const rn=rc++,cells=[];
   if(!r.sku){close();Object.keys(C.b).forEach(l=>cells.push([LT.indexOf(l)+1,null,sx(C.b[l])]))}
-  else{if(!rs)rs=rn;re=rn;const num=x=>(x===''||x==null||isNaN(+x))?0:+x,v={A:5,B:/^\d+$/.test(r.sku)?+r.sku:r.sku,C:e?e.nh||'':null,D:e?tn:(r.err||null),E:null,F:e?e.dvt:null,G:e?num(e.gia):null,H:e?0:null,I:e?num(e.goc):null,J:e?0:null,K:e?(e.qt||0):null,L:e?e.ad:null,M:gn};
+  else{if(!rs)rs=rn;re=rn;const num=x=>(x===''||x==null||isNaN(+x))?0:+x,v={A:5,B:/^\d+$/.test(r.sku)?+r.sku:r.sku,C:e?e.nh||'':null,D:e?tn:(r.err||null),E:null,F:e?e.dvt:null,G:e?(pctOf(e)||num(e.gia)):null,H:e?0:null,I:e?num(e.goc):null,J:e?0:null,K:e?(e.qt||0):null,L:e?e.ad:null,M:gn};
    Object.keys(C.d).forEach(l=>{if(v[l]===undefined&&l!='E'&&l!='N')return;cells.push([LT.indexOf(l)+1,v[l],sx(l=='M'&&sh!='A6'?alI(C.d[l]):fmI(e,l,hlI(r,l,C.d[l])))])})}
   rows.push({r:rn,ht:C.ht,c:cells})})}
  close();return{cols:fitCols(rows,{2:14,3:30,4:80,6:10,11:50,12:45,13:18},{1:4,2:10,3:8,4:12,5:8,6:8,7:11,8:6,9:11,10:6,11:8,12:10,13:10}),rows,merges:sh=='A6'?[]:merges}}
@@ -853,9 +865,10 @@ const BD={FC:'Calibri',FG:'Impact',NCC:26,NCCG:32,TEN:40,GIA:210,TLE:.44,TDVT:.3
  F:{1:1,2:.8,'3A':.62,'3B':.55,4:.55},YT:120,YB:495,YN:500,DO:'DF0029',XAM:'595959',DEN:'000000',SKU_ON:true,SKU_LK:false,LK_MAX:10,LK_FROM:5,
  SIZE:{A3:[1190.55,841.89],A4:[780,540],A6:[95,148]}};
 const bdE=v=>Math.round(v*12700),bdX=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
-function bdCw(ch,font,bold){let w;if(font==BD.FG){w=(ch>='0'&&ch<='9')?.54:(ch=='.'||ch==',')?.26:ch==' '?.2:.53}
- else if(ch==' ')w=.226;else if(ch>='0'&&ch<='9')w=.507;else if('ilj.,:;\'!|tfr()'.includes(ch))w=.3;else if('mwMW@'.includes(ch))w=.76;else if(ch!==ch.toLowerCase())w=.6;else w=.49;
- return w*(bold&&font!=BD.FG?1.05:1)*1.03}
+const BDM={};[['r',' 226!326"401#498$507%715&682\'221(303)303*498+498,250-306.252/3860507150725073507450755076507750785079507:268;268<498=498>498?463@894A579B544C533D615E488F459G631H623I252J319K520L420M855N646O662P517Q673R543S459T487U642V567W890X519Y487Z468[307\\386]307^498_498`291a479b525c423d525e498f305g471h525i229j239k455l229m799n525o527p525q525r349s391t335u525v452w715x433y453z395{314|460}314~498À579Á579Â579Ã579Ä579Å579Æ763Ç533È488É488Ê488Ë488Ì252Í252Î252Ï252Ð625Ñ646Ò662Ó662Ô662Õ662Ö662×498Ø664Ù642Ú642Û642Ü642Ý487Þ517ß527à479á479â479ã479ä479å479æ773ç423è498é498ê498ë498ì229í229î229ï229ð525ñ525ò527ó527ô527õ527ö527÷498ø529ù525ú525û525ü525ý453þ525ÿ453Ā579ā479Ă579ă479Ą579ą479Ć533ć423Ĉ533ĉ423Ċ533ċ423Č533č423Ď615ď568Đ625đ552Ē488ē498Ĕ488ĕ498Ė488ė498Ę488ę498Ě488ě498Ĝ631ĝ471Ğ631ğ471Ġ631ġ471Ģ631ģ471Ĥ623ĥ525Ħ656ħ533Ĩ252ĩ229Ī252ī229Ĭ252ĭ229Į252į229İ252ı229Ĳ571ĳ469Ĵ319ĵ239Ķ520ķ455ĸ455Ĺ420ĺ229Ļ420ļ229Ľ423ľ264Ŀ546ŀ374Ł430ł248Ń646ń525Ņ646ņ525Ň646ň525ŉ579Ŋ628ŋ525Ō662ō527Ŏ662ŏ527Ő662ő527Œ867œ850Ŕ543ŕ349Ŗ543ŗ349Ř543ř349Ś459ś391Ŝ459ŝ391Ş459ş391Š459š391Ţ487ţ335Ť487ť346Ŧ487ŧ342Ũ642ũ525Ū642ū525Ŭ642ŭ525Ů642ů525Ű642ű525Ų642ų525Ŵ890ŵ715Ŷ487ŷ453Ÿ487Ź468ź395Ż468ż395Ž468ž395ſ243Ạ579ạ479Ả579ả479Ấ579ấ479Ầ579ầ479Ẩ579ẩ479Ẫ579ẫ479Ậ579ậ479Ắ579ắ479Ằ579ằ479Ẳ579ẳ479Ẵ579ẵ479Ặ579ặ479Ẹ488ẹ498Ẻ488ẻ498Ẽ488ẽ498Ế488ế498Ề488ề498Ể488ể498Ễ488ễ498Ệ488ệ498Ỉ252ỉ229Ị252ị229Ọ662ọ527Ỏ662ỏ527Ố662ố527Ồ662ồ527Ổ662ổ527Ỗ662ỗ527Ộ662ộ527Ớ697ớ578Ờ697ờ578Ở697ở578Ỡ697ỡ578Ợ697ợ578Ụ642ụ525Ủ642ủ525Ứ722ứ603Ừ722ừ603Ử722ử603Ữ722ữ603Ự722ự603Ỳ487ỳ453Ỵ487ỵ453Ỷ487ỷ453Ỹ487ỹ453Ơ697ơ578Ư722ư603Đ625đ552–498—905‘250’250“418”418…690°339×498²336³334·252₫552•498'],['b',' 226!326"438#498$507%729&705\'233(312)312*498+498,258-306.267/4300507150725073507450755076507750785079507:276;276<498=498>498?463@898A606B561C529D630E488F459G637H631I267J331K547L423M874N659O676P532Q686R563S473T495U653V591W906X551Y520Z478[325\\430]325^498_498`300a494b537c418d537e503f316g474h537i246j255k480l246m813n537o538p537q537r355s399t347u537v473w745x459y474z397{344|475}344~498À606Á606Â606Ã606Ä606Å606Æ775Ç529È488É488Ê488Ë488Ì267Í267Î267Ï267Ð639Ñ659Ò676Ó676Ô676Õ676Ö676×498Ø681Ù653Ú653Û653Ü653Ý520Þ532ß555à494á494â494ã494ä494å494æ775ç418è503é503ê503ë503ì246í246î246ï246ð537ñ537ò538ó538ô538õ538ö538÷498ø544ù537ú537û537ü537ý474þ537ÿ474Ā606ā494Ă606ă494Ą606ą494Ć529ć418Ĉ529ĉ418Ċ529ċ418Č529č418Ď630ď597Đ639đ569Ē488ē503Ĕ488ĕ503Ė488ė503Ę488ę503Ě488ě503Ĝ637ĝ474Ğ637ğ474Ġ637ġ474Ģ637ģ474Ĥ631ĥ537Ħ658ħ547Ĩ267ĩ246Ī267ī246Ĭ267ĭ246Į267į246İ267ı246Ĳ598ĳ501Ĵ331ĵ255Ķ547ķ480ĸ480Ĺ423ĺ246Ļ423ļ246Ľ430ľ306Ŀ562ŀ422Ł433ł264Ń659ń537Ņ659ņ537Ň659ň537ŉ622Ŋ641ŋ537Ō676ō538Ŏ676ŏ538Ő676ő538Œ874œ843Ŕ563ŕ355Ŗ563ŗ355Ř563ř355Ś473ś399Ŝ473ŝ399Ş473ş399Š473š399Ţ495ţ347Ť495ť363Ŧ495ŧ354Ũ653ũ537Ū653ū537Ŭ653ŭ537Ů653ů537Ű653ű537Ų653ų537Ŵ906ŵ745Ŷ520ŷ474Ÿ520Ź478ź397Ż478ż397Ž478ž397ſ258Ạ606ạ494Ả606ả494Ấ606ấ494Ầ606ầ494Ẩ606ẩ494Ẫ606ẫ494Ậ606ậ494Ắ606ắ494Ằ606ằ494Ẳ606ẳ494Ẵ606ẵ494Ặ606ặ494Ẹ488ẹ503Ẻ488ẻ503Ẽ488ẽ503Ế488ế503Ề488ề503Ể488ể503Ễ488ễ503Ệ488ệ503Ỉ267ỉ246Ị267ị246Ọ676ọ538Ỏ676ỏ538Ố676ố538Ồ676ồ538Ổ676ổ538Ỗ676ỗ538Ộ676ộ538Ớ697ớ633Ờ697ờ633Ở697ở633Ỡ697ỡ633Ợ697ợ633Ụ653ụ537Ủ653ủ537Ứ761ứ647Ừ761ừ647Ử761ử647Ữ761ữ647Ự761ự647Ỳ520ỳ474Ỵ520ỵ474Ỷ520ỷ474Ỹ520ỹ474Ơ765ơ633Ư761ư647Đ639đ569–498—905‘258’258“435”435…711°342×498²338³336·268₫569•498']].forEach(([k,s])=>{const m=BDM[k]=new Map();for(let i=0;i<s.length;i+=4)m.set(s[i],+s.substr(i+1,3)/1000)});
+/* độ rộng chữ Calibri thật (bảng đo từ font tương thích Carlito); Impact giữ ước lượng */
+function bdCw(ch,font,bold){if(font==BD.FG)return((ch>='0'&&ch<='9')?.54:(ch=='.'||ch==',')?.26:ch==' '?.2:.53)*1.03;
+ const c=ch.charCodeAt(0);if(c>=0x300&&c<=0x36F)return 0;const w=(bold?BDM.b:BDM.r).get(ch);return(w==null?(ch==' '?.226:ch!==ch.toLowerCase()?.6:.49):w)*1.02}
 const bdTwC={};
 const bdTw=(s,sz,font,bold)=>{const m=bdTwC[font+(bold?1:0)]||(bdTwC[font+(bold?1:0)]=new Map());let w=m.get(s);if(w===undefined){w=0;for(const ch of String(s))w+=bdCw(ch,font,bold);if(m.size>20000)m.clear();m.set(s,w)}return w*sz};
 function bdWrap(s,sz,font,bold,maxW){const out=[];let cur='';for(const wd of String(s).split(/\s+/).filter(Boolean)){const t=cur?cur+' '+wd:wd;
@@ -889,12 +902,12 @@ function bdKmLay0(t,cw,mx,mn,pref1){const W=cw*.97;let one=null,sem=null,ok=null
  for(let z=mn;z>=3.5;z-=.1){const r=bdKmSplit(t,z,W);if(r)return{sz:z,lines:r.lines}}
  return{sz:mn,lines:[t]}}
 /* ---------- bố cục ô ---------- */
-function bdRect(so,i,W,yT,yB){const hh=(yB-yT)/2;
+function bdRect(so,i,W,yT,yB,ym){const hh=(yB-yT)/2,h1=ym==null?hh:ym-yT,h2=ym==null?hh:yB-ym;
  if(so==1)return{X:0,Y:yT,W:W,H:yB-yT,F:BD.F[1]};
  if(so==2)return{X:i==1?0:W/2,Y:yT,W:W/2,H:yB-yT,F:BD.F[2]};
- if(so==3)return i==1?{X:0,Y:yT,W:W,H:hh,F:BD.F['3A']}:{X:i==2?0:W/2,Y:yT+hh,W:W/2,H:hh,F:BD.F['3B']};
- return{X:i%2?0:W/2,Y:i<=2?yT:yT+hh,W:W/2,H:hh,F:BD.F[4]}}
-function bdLines(S,so,m,W,yT,yB,gs){const yM=yT+(yB-yT)/2,o=[];
+ if(so==3)return i==1?{X:0,Y:yT,W:W,H:h1,F:BD.F['3A']}:{X:i==2?0:W/2,Y:yT+h1,W:W/2,H:h2,F:BD.F['3B']};
+ return{X:i%2?0:W/2,Y:i<=2?yT:yT+h1,W:W/2,H:i<=2?h1:h2,F:BD.F[4]}}
+function bdLines(S,so,m,W,yT,yB,gs,ym){const yM=ym==null?yT+(yB-yT)/2:ym,o=[];
  if(so==2&&m>=2)o.push(bdLine(S,W/2,yT+15*gs,W/2,yB-5*gs));
  if(so==3){if(m>=2)o.push(bdLine(S,.06*W,yM,.94*W,yM));if(m>=3)o.push(bdLine(S,W/2,yM+5*gs,W/2,yB-5*gs))}
  if(so==4){if(m>=3){o.push(bdLine(S,.04*W,yM,.96*W,yM));o.push(bdLine(S,W/2,yT+5*gs,W/2,yB-5*gs))}else if(m==2)o.push(bdLine(S,W/2,yT+5*gs,W/2,yM-5*gs))}
@@ -908,24 +921,26 @@ function bdKieu(items,i0,m,lk){let km=false,giam=false;for(let k=i0;k<i0+m;k++){
 /* ---------- vẽ 1 ô: bộ tối ưu tự động ----------
    Chọn cỡ chữ giá lớn nhất vừa chiều ngang, rồi cỡ chữ tên/khuyến mãi lớn nhất vừa chiều cao,
    phần trống còn lại chia đều giữa các dòng (chữ không dính nhau, không để trống một cục). */
-function bdPrice(it,kind,cS,B){const[lon,cu]=bdGia(it,kind);if(!(lon>0))return null;const[sI,sD]=bdTach(lon),cD=cS*B.tle,cU=cS*B.tdvt,cO=cS*B.tcu,
+function bdPrice(it,kind,cS,B){
+ if(it.pc){const sI=it.pc,wI=bdTw(sI,cS,BD.FG),off=.07*cS;return{sI,sD:'',sU:'',sO:'',cS,cD:0,cU:0,cO:0,wI,wD:0,wU:0,wO:0,colW:0,gap:0,off,tong:wI,tU:off,tO:off,hP:.79*cS+off,pct:1}}
+ const[lon,cu]=bdGia(it,kind);if(!(lon>0))return null;const[sI,sD]=bdTach(lon),cD=cS*B.tle,cU=cS*B.tdvt,cO=cS*B.tcu,
  sU=it.dvt?'đ/'+it.dvt:'đ',sO=cu>0?bdCham(cu)+'đ':'',wI=bdTw(sI,cS,BD.FG),wD=sD?bdTw(sD,cD,BD.FG):0,wU=bdTw(sU,cU,BD.FC,true),wO=sO?bdTw(sO,cO,BD.FC,true):0,
- colW=Math.max(wD,wU,wO),gap=cS*.03;let yCot=sD?.93*cD:0;const tU=yCot-.08*cU;yCot=tU+1.1*cU;let tO=0;if(sO){tO=yCot-.08*cO;yCot=tO+1.18*cO}
+ colW=Math.max(wD,wU,wO),gap=cS*.03;let yCot=sD?.9*cD:0;const tU=yCot-.1*cU;yCot=tU+1.0*cU;let tO=0;if(sO){tO=yCot-.04*cO;yCot=tO+1.06*cO}
  const off=.07*cS;return{sI,sD,sU,sO,cS,cD,cU,cO,wI,wD,wU,wO,colW,gap,off,tong:wI+gap+colW,tU:tU+off,tO:tO+off,hP:Math.max(.79*cS,yCot)+off}}
 function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn hiệu: ',n=its.length,cw=rs[0].W-2*pad;let band=0;
  its.forEach((it,k)=>{const r=rs[k];
-  if(o.coSku&&it.sku&&B.sku){const sz=B.sku,w=bdTw(it.sku,sz,BD.FC),h=LH*sz;sh.push(bdTb(S,'Sku',r.X+r.W-w-4,r.Y+r.H-h-2,w+2,h,[bdPara([{t:it.sku,sz,c:BD.XAM}],1)],false));band=Math.max(band,h+2)}
+  if(o.coSku&&it.sku&&B.sku){const sz=B.sku,w=bdTw(it.sku,sz,BD.FC),h=LH*sz;sh.push(bdTb(S,'Sku',r.X+r.W-w-4,r.Y+r.H-h-1,w+2,h,[bdPara([{t:it.sku,sz,c:BD.XAM}],1)],false));band=Math.max(band,.45*(h+2))}
   if(o.coNgay&&it.ngay&&B.ngay){const sz=B.ngay,h=LH*sz*bdWrap(it.ngay,sz,BD.FC,false,cw).n;sh.push(bdTb(S,'Ngay',r.X+pad,r.Y+r.H-h-2,cw,h,[bdPara([{t:it.ngay,sz,i:1}],2)],true));band=Math.max(band,h+2)}});
  const top=rs[0].Y+pad,H=rs[0].Y+rs[0].H-pad-band-top,u=its.map(it=>bdPrice(it,kind,1,B)),anyP=u.some(Boolean);
  const hasKm=it=>(kind==2||kind==3)&&it.km;
  const meas=(cS,st)=>{const slots=[],per=its.map(()=>({}));let hN=0,hT=0,hG=0,hK=0;
   its.forEach((it,k)=>{
    if(o.coNcc&&it.ncc){const a=B.ncc*st,b=B.nccg*st,w=bdTw(lbl,a,BD.FC,true)+bdTw(it.ncc,b,BD.FC,true),h=LH*b*Math.max(1,Math.ceil(w/cw));per[k].ncc={h,a,b};hN=Math.max(hN,h)}
-   if(it.ten){const sz=B.ten*st,h=LH*sz*bdWrap(it.ten,sz,BD.FC,false,cw).n;per[k].ten={h,sz};hT=Math.max(hT,h)}
+   if(it.ten){const sz=B.ten*Math.min(st*(o.nb||1),1),h=LH*sz*bdWrap(it.ten,sz,BD.FC,false,cw).n;per[k].ten={h,sz};hT=Math.max(hT,h)}
    if(u[k]){const P=bdPrice(it,kind,cS,B);per[k].gia={h:P.hP,P};hG=Math.max(hG,P.hP)}
-   if(hasKm(it)){const mx=B.km*st,Ly=bdKmLay(it.km,cw,mx,o.kmAuto?(B.kmMin||5.5):mx*.55,o.kmAuto),h=LH*Ly.sz*Ly.lines.length;per[k].km={h,sz:Ly.sz,lines:Ly.lines};hK=Math.max(hK,h)}});
+   if(hasKm(it)){const mx=B.km*Math.min(st*(o.nb?1.12:1),1),Ly=bdKmLay(it.km,cw,mx,o.kmAuto?(B.kmMin||5.5):mx*.55,o.kmAuto),h=LH*Ly.sz*Ly.lines.length;per[k].km={h,sz:Ly.sz,lines:Ly.lines};hK=Math.max(hK,h)}});
   [['ncc',hN],['ten',hT],['gia',hG],['km',hK]].forEach(([k,h])=>{if(h>0)slots.push({k,h})});
-  const gm=Math.max(1.5,.06*(anyP?cS:B.ten*st*3));let tot=0;slots.forEach(x=>tot+=x.h);tot+=gm*Math.max(0,slots.length-1);return{slots,per,tot,gm}};
+  const gm=Math.max(1.5,.045*(anyP?cS:B.ten*st*3));let tot=0;slots.forEach(x=>tot+=x.h);tot+=gm*Math.max(0,slots.length-1);return{slots,per,tot,gm}};
  let cS=0;if(anyP){cS=Math.min(...u.map((x,k)=>x?Math.min(.94*cw/x.tong,B.gia*B.gmax,.74*H/x.hP):1e9))}
  if(o.force&&anyP)cS=Math.min(cS,o.force.cS);
  let st=.3;
@@ -941,9 +956,9 @@ function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn
   if(pe.ten)sh.push(bdTb(S,'Ten',r.X+pad,ys.ten,cw,pe.ten.h,[bdPara([{t:it.ten,sz:pe.ten.sz}],2)],true));
   if(pe.km)sh.push(bdTb(S,'KM',r.X+pad,ys.km,cw,pe.km.h,pe.km.lines.map(l=>bdPara([{t:l,sz:pe.km.sz,b:1,i:1}],2)),true));
   if(pe.gia){const P=pe.gia.P,yy=ys.gia,x0=Math.max(r.X,r.X+pad+(cw-P.tong)/2),colL=x0+P.wI+P.gap,bw=P.wI*1.7,cw2=P.colW*1.6,cx2=colL+P.colW/2-cw2/2;
-   sh.push(bdTb(S,'GiaNguyen',x0+P.wI-bw,yy+P.off-.22*P.cS,bw,LH*P.cS,[bdPara([{t:P.sI,sz:P.cS,f:BD.FG}],3)],true));
+   sh.push(P.pct?bdTb(S,'GiaNguyen',r.X+pad,yy+P.off-.22*P.cS,cw,LH*P.cS,[bdPara([{t:P.sI,sz:P.cS,f:BD.FG}],2)],true):bdTb(S,'GiaNguyen',x0+P.wI-bw,yy+P.off-.22*P.cS,bw,LH*P.cS,[bdPara([{t:P.sI,sz:P.cS,f:BD.FG}],3)],true));
    if(P.sD)sh.push(bdTb(S,'GiaLe',colL,yy+P.off-.22*P.cD,cw2,LH*P.cD,[bdPara([{t:P.sD,sz:P.cD,f:BD.FG,u:1}],1)],true));
-   sh.push(bdTb(S,'Dvt',cx2,yy+P.tU,cw2,LH*P.cU,[bdPara([{t:P.sU,sz:P.cU,b:1}],2)],true));
+   if(P.sU)sh.push(bdTb(S,'Dvt',cx2,yy+P.tU,cw2,LH*P.cU,[bdPara([{t:P.sU,sz:P.cU,b:1}],2)],true));
    if(P.sO)sh.push(bdTb(S,'GiaCu',cx2,yy+P.tO,cw2,LH*P.cO,[bdPara([{t:P.sO,sz:P.cO,b:1,st:1}],2)],true))}});
  return sh}
 function bdCellX(S,r,it,kind,o){return bdGroup(S,[r],[it],kind,o)}
@@ -964,31 +979,37 @@ function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=BD.YT*gs;const yB=
  for(let k=i0+1;k<i0+m;k++){if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;if(items[k].ngay!=items[i0].ngay)cd=false}
  if(cn){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:items[i0].ncc,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
  const groups=m<=2?[[1,m]]:m==3?[[1,1],[2,3]]:[[1,2],[3,m]];
- const GR=[];
- groups.forEach(([a,b])=>{const rs=[],its=[];for(let k=a;k<=b;k++){rs.push(bdRect(m,k,W,yT,yB));its.push(items[i0+k-1])}
+ const GR0=ym=>{const GR=[];
+ groups.forEach(([a,b])=>{const rs=[],its=[];for(let k=a;k<=b;k++){rs.push(bdRect(m,k,W,yT,yB,ym));its.push(items[i0+k-1])}
   const r0=rs[0],B={ncc:BD.NCC*gs*Math.max(.75,r0.F),nccg:BD.NCCG*gs*Math.max(.75,r0.F),ten:35*gs*Math.max(.65,r0.F),gia:BD.GIA*gs*r0.F,km:34*gs*Math.max(.65,r0.F),ngay:BD.NGAY*gs*Math.max(.6,r0.F),sku:BD.SKU*gs,tle:BD.TLE,tdvt:BD.TDVT,tcu:BD.TCU,gmax:1.25};
-  GR.push({rs,its,B})});
- const op={pad:6*gs,coNcc:!cn,coNgay:!cd,coSku:BD.SKU_ON,fix:1};let fc={cS:1e9,st:1};
- GR.forEach(g=>{const q=bdGroup(S,g.rs,g.its,kind,Object.assign({},op,{B:g.B,probe:1}));if(q.cS)fc.cS=Math.min(fc.cS,q.cS);fc.st=Math.min(fc.st,q.st)});
- GR.forEach(g=>bdGroup(S,g.rs,g.its,kind,Object.assign({},op,{B:g.B,force:fc})).forEach(x=>sh.push(x)));
- bdLines(S,m,m,W,yT,yB,gs).forEach(x=>sh.push(x));
+  GR.push({rs,its,B})});return GR};
+ const op={pad:4*gs,coNcc:!cn,coNgay:!cd,coSku:BD.SKU_ON,fix:1,nb:m>=3?1.22:1};
+ const probe=GR=>{const fc={cS:1e9,st:1,a:[]};GR.forEach(g=>{const q=bdGroup(S,g.rs,g.its,kind,Object.assign({},op,{B:g.B,probe:1}));fc.a.push(q.cS||1e9);if(q.cS)fc.cS=Math.min(fc.cS,q.cS);fc.st=Math.min(fc.st,q.st)});return fc};
+ /* từ 3 ô: đường chia ngang dịch lên/xuống để hai hàng cùng được cỡ giá lớn nhất (hàng có KM cần nhiều chỗ hơn) */
+ let ym=null,fc=probe(GR0(null));
+ if(m>=3){const mid=yT+(yB-yT)/2;let lo=-(yB-yT)*.14,hi=(yB-yT)*.14;for(let q=0;q<8;q++){const d=(lo+hi)/2,f=probe(GR0(mid+d));if(f.cS>fc.cS*1.002||(f.cS>=fc.cS*.998&&f.st>fc.st+.01)){fc=f;ym=mid+d}if(f.a[0]<f.a[1])lo=d;else hi=d}}
+ GR0(ym).forEach(g=>bdGroup(S,g.rs,g.its,kind,Object.assign({},op,{B:g.B,force:fc})).forEach(x=>sh.push(x)));
+ bdLines(S,m,m,W,yT,yB,gs,ym).forEach(x=>sh.push(x));
  if(cd&&items[i0].ngay){const sz=BD.NGAY*gs;sh.push(bdTb(S,'NgayChung',0,BD.YN*gs,W,1.22*sz*bdWrap(items[i0].ngay,sz,BD.FC,false,W).n,[bdPara([{t:items[i0].ngay,sz,i:1}],2)],true))}
  return sh}
 /* ---------- bảng liệt kê (bảng PowerPoint thật) ---------- */
-function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL=20*gs,tw=W-2*xL,sh=[],hai=kind==1,sku=BD.SKU_LK,LH=1.22,hs=19*gs,yB0=yT+6*gs;
+function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL=20*gs,tw=W-2*xL,sh=[],hai=kind==1,sku=BD.SKU_LK,LH=1.22,yB0=yT+6*gs;
  const its=items.slice(i0,i0+m),txt=its.map(it=>it.ten),gTxt=its.map(it=>hai?(it.gb>0?bdCham(it.gb)+'đ':''):''),kTxt=its.map(it=>{if(hai)return it.gk>0?bdCham(it.gk)+'đ':'';const[l]=bdGia(it,kind);return l>0?bdCham(l)+'đ':''});
  const fS=sku?.1:0,br=bdBrands(items,i0,m,'/');
  /* cỡ ô cố định theo ảnh bảng giấy (A4 780x540): hàng 32, chữ 19, cột tên 65% / giá gốc 18% / giá KM 17% */
  const ROW=32*gs,FS=19*gs;let b=22*gs,a=20*gs;
  const brW=(bb,aa)=>bdTw('Nhãn hiệu: ',aa,BD.FC,true)+bdTw(br,bb,BD.FC,true);
- const fG=hai?.18:.28,fK=hai?.17:0,fT=1-fS-fG-fK,nw=tw*fT-14;
- let fs=FS;const need=f=>Math.max(...txt.map(t=>bdWrap(t,f,BD.FC,false,nw).n));
- while(fs>10*gs&&need(fs)>1)fs*=.96;
+ /* MỘT cỡ chữ duy nhất cho cả bảng (tên, giá, tiêu đề cột): lớn nhất ≤19 sao cho tên dài nhất vẫn nằm trọn 1 dòng; cột giá co vừa đủ theo cỡ đó */
+ const colF=f=>{const wk=Math.max(...kTxt.map(t=>bdTw(t,f,BD.FG)),bdTw(hai?'Giá khuyến mãi':'Giá',f,BD.FC))+18;if(!hai)return[Math.max(wk/tw,.2),0];const wg=Math.max(...gTxt.map(t=>bdTw(t,f,BD.FC)),bdTw('Giá gốc',f,BD.FC))+16;return[Math.max(wg/tw,.12),Math.max(wk/tw,.14)]};
+ /* giá gốc, giá KM, tiêu đề cột: luôn đúng cỡ 19 mặc định */
+ const[fG,fK]=colF(FS),fT=1-fS-fG-fK,nw=tw*fT-14,hs=FS;let U=FS;while(U>12*gs&&txt.some(t=>bdTw(t,U,BD.FC,false)>nw))U*=.98;
+ /* giá luôn đúng cỡ 19; chỉ tên quá dài mới nhỏ vừa đủ cho khít 1 dòng, tên vừa thì giữ nguyên cỡ 19 */
+ const fs=FS,fsr=txt.map(()=>U);
  const C={fG,fK,fT,nw};
  let hdrH=0;
  if(br){const room=tw*.64;let k=1;while(k>.8&&brW(b*k,a*k)>room)k-=.05;b*=k;a*=k;const lines=Math.max(1,Math.ceil(brW(b,a)/room));hdrH=LH*b*lines}
  const yTab=Math.max(170*gs,yB0+Math.max(hdrH,LH*hs)+8*gs),avail=yB-yTab;
- const hs2=txt.map(t=>Math.min(Math.max(ROW,1.22*fs*bdWrap(t,fs,BD.FC,false,nw).n+8*gs),avail/m));
+ const hs2=txt.map((t,r)=>Math.min(Math.max(ROW,1.22*fsr[r]*bdWrap(t,fsr[r],BD.FC,false,nw).n+8*gs),avail/m));
  if(0){
  /* cỡ chữ + độ rộng cột: cột giá đủ rộng để số không bị xuống dòng, tên dài tự thu nhỏ */
  const hdrW0=tw*.5;let b=BD.NCCG*gs,a=BD.NCC*gs,hl=1;
@@ -1010,7 +1031,7 @@ function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL
  const cols=[];if(sku)cols.push(fS);cols.push(C.fT,C.fG);if(hai)cols.push(C.fK);
  const ln=t=>'<a:'+t+' w="22225"><a:solidFill><a:srgbClr val="'+BD.DEN+'"/></a:solidFill></a:'+t+'>';
  const tc=(t,sz,bo,c,al,fn)=>'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>'+(t===''?'<a:p><a:endParaRPr lang="vi-VN" sz="'+Math.round(sz*100)+'"/></a:p>':bdPara([{t,sz,b:bo,c,f:fn}],al))+'</a:txBody><a:tcPr marL="'+bdE(6)+'" marR="'+bdE(8)+'" marT="'+bdE(2)+'" marB="'+bdE(2)+'" anchor="ctr">'+ln('lnL')+ln('lnR')+ln('lnT')+ln('lnB')+'<a:noFill/></a:tcPr></a:tc>';
- let rows='';for(let r=0;r<m;r++){const it=its[r];let cs='';if(sku)cs+=tc(it.sku,fs*.55,0,BD.XAM,2);cs+=tc(txt[r],fs,0,BD.DEN,1);
+ let rows='';for(let r=0;r<m;r++){const it=its[r];let cs='';if(sku)cs+=tc(it.sku,fs*.55,0,BD.XAM,2);cs+=tc(txt[r],fsr[r],0,BD.DEN,1);
   if(hai)cs+=tc(gTxt[r],fs,0,BD.DEN,3)+tc(kTxt[r],fs,0,BD.DEN,3,BD.FG);else cs+=tc(kTxt[r],fs,0,BD.DEN,3,BD.FG);
   rows+='<a:tr h="'+bdE(hs2[r])+'">'+cs+'</a:tr>'}
  S.n++;sh.push('<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="'+(S.n+1)+'" name="LK_Bang"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="'+bdE(xL)+'" y="'+bdE(yTab)+'"/><a:ext cx="'+bdE(tw)+'" cy="'+bdE(hs2.reduce((x,y)=>x+y,0))+'"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid>'+cols.map(c=>'<a:gridCol w="'+bdE(tw*c)+'"/>').join('')+'</a:tblGrid>'+rows+'</a:tbl></a:graphicData></a:graphic></p:graphicFrame>');
@@ -1020,19 +1041,20 @@ function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL
 function bdBoards(sheet,rows){const num=x=>(x===''||x==null||isNaN(+x))?0:+x,items=[],blk=[];let b=0,gap=false;
  rows.forEach(r=>{if(r.r<2)return;const g={};(r.c||[]).forEach(c=>{g[c[0]]=c[1]});
   if(g[2]==null||g[2]===''){if(items.length)gap=true;return}
-  const gb=num(g[9]),gk=num(g[7]);if(gb<=0&&gk<=0)return;
+  const pc=/%/.test(String(g[7]==null?'':g[7]))?String(g[7]).trim():'',gb=pc?0:num(g[9]),gk=pc?0:num(g[7]);if(gb<=0&&gk<=0&&!pc)return;
   if(gap||(sheet=='A6'&&items.length))b++;gap=false;
-  items.push({ncc:String(g[3]==null?'':g[3]).trim(),sku:String(g[2]),ten:String(g[4]==null?'':g[4]).trim(),dvt:String(g[6]==null?'':g[6]).trim(),gb,gk,ngay:String(g[12]==null?'':g[12]).trim(),km:(g[11]==null||g[11]===0||g[11]==='0')?'':String(g[11]).trim()});blk.push(b)});
- const out=[];let i=0;while(i<items.length){let j=i;while(j<items.length&&blk[j]==blk[i])j++;let n=j-i,s=i;
-  if(n>=BD.LK_FROM){while(n>0){const m=Math.min(BD.LK_MAX,n);out.push({lk:1,i0:s,m});s+=m;n-=m}}
-  else out.push({lk:0,i0:s,m:n});i=j}
+  items.push({ncc:String(g[3]==null?'':g[3]).trim(),sku:pc?'':String(g[2]),ten:String(g[4]==null?'':g[4]).trim(),dvt:String(g[6]==null?'':g[6]).trim(),gb,gk,ngay:String(g[12]==null?'':g[12]).trim(),pc,km:(g[11]==null||g[11]===0||g[11]==='0')?'':String(g[11]).trim(),nt:String(g[13]==null?'':g[13])});blk.push(b)});
+ const out=[];let i=0;while(i<items.length){let j=i;while(j<items.length&&blk[j]==blk[i])j++;let n=j-i,s=i,cp=1;
+  for(let q=i;q<j;q++){const mm=String(items[q].nt).match(/(\d+)\s*a[346]\s*$/i);if(mm){cp=Math.min(99,Math.max(1,+mm[1]));break}}
+  if(n>=BD.LK_FROM){while(n>0){const m=Math.min(BD.LK_MAX,n);out.push({lk:1,i0:s,m,cp});s+=m;n-=m}}
+  else out.push({lk:0,i0:s,m:n,cp});i=j}
  return{items,boards:out}}
 /* ---------- gói pptx ---------- */
 function bdPptx(sheet,rows,zipFn){const[W,H]=sheet=='A6'?BD.A6_SIZE[BD.A6_MODE]:BD.SIZE[sheet],{items,boards}=bdBoards(sheet,rows);if(!boards.length)return null;
  const XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',P='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"',
   RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships/',REL='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',n=boards.length;
- const slides=boards.map(bd=>{const S={n:1},kind=bdKieu(items,bd.i0,bd.m,bd.lk),sh=sheet=='A6'?bdA6(S,items[bd.i0],kind):bd.lk?bdList(S,W,H,items,bd.i0,bd.m,kind):bdSlide(S,W,H,items,bd.i0,bd.m,kind);
-  return XH+'<p:sld '+P+'><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+sh.join('')+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>'});
+ const slides=[].concat(...boards.map(bd=>{const S={n:1},kind=bdKieu(items,bd.i0,bd.m,bd.lk),sh=sheet=='A6'?bdA6(S,items[bd.i0],kind):bd.lk?bdList(S,W,H,items,bd.i0,bd.m,kind):bdSlide(S,W,H,items,bd.i0,bd.m,kind);
+  const x=XH+'<p:sld '+P+'><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+sh.join('')+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';return Array(XNHAN?(bd.cp||1):1).fill(x)}));
  const CT='application/vnd.openxmlformats-officedocument.presentationml.',
  theme=XH+'<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office"><a:themeElements><a:clrScheme name="Office"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F497D"/></a:dk2><a:lt2><a:srgbClr val="EEECE1"/></a:lt2><a:accent1><a:srgbClr val="4F81BD"/></a:accent1><a:accent2><a:srgbClr val="C0504D"/></a:accent2><a:accent3><a:srgbClr val="9BBB59"/></a:accent3><a:accent4><a:srgbClr val="8064A2"/></a:accent4><a:accent5><a:srgbClr val="4BACC6"/></a:accent5><a:accent6><a:srgbClr val="F79646"/></a:accent6><a:hlink><a:srgbClr val="0000FF"/></a:hlink><a:folHlink><a:srgbClr val="800080"/></a:folHlink></a:clrScheme><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="25400"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="38100"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>',
  grp='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>',
@@ -1047,19 +1069,20 @@ function bdPptx(sheet,rows,zipFn){const[W,H]=sheet=='A6'?BD.A6_SIZE[BD.A6_MODE]:
  {n:'ppt/slideLayouts/_rels/slideLayout1.xml.rels',d:XH+REL+'<Relationship Id="rId1" Type="'+RT+'slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>'}]
  .concat(slides.map((x,i)=>({n:'ppt/slides/slide'+(i+1)+'.xml',d:x})))
  .concat(slides.map((_,i)=>({n:'ppt/slides/_rels/slide'+(i+1)+'.xml.rels',d:XH+REL+'<Relationship Id="rId1" Type="'+RT+'slideLayout" Target="../slideLayouts/slideLayout1.xml"/></Relationships>'})));
- return{blob:zipFn(files),n}}
+ return{blob:zipFn(files),n:slides.length}}
 
 /* Xuất bảng: mỗi tab A3 / A4 / A6 có bảng thì ra 1 file PowerPoint đúng khổ giấy */
+let XNHAN=LS.xnhan!=='0';
 function exportBoards(){if(xMissing(xPlanAll()))return xAsk();
  try{const L=[];['A3','A4','A6'].forEach(sh=>{const r=bdPptx(sh,aRows(sh).rows,zip);if(r)L.push({sh,n:r.n,b:new Blob([r.blob],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'})})});
   if(!L.length)return msg('Chưa có bảng nào để xuất (cần dòng có SKU và giá)');
   const nm=xlName().replace(/\.xlsx$/,''),dl=x=>{const a=document.createElement('a');a.href=URL.createObjectURL(x.b);a.download=nm+' - '+x.sh+'.pptx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)};
-  pop('Xuất bảng PowerPoint','<div class="xmn">Mỗi khổ giấy 1 file. Dòng trống trong bảng = ngắt sang bảng mới; 1–4 dòng chia ô, từ 5 dòng là bảng liệt kê.</div>'+L.map((x,j)=>'<button data-j="'+j+'">⬇ '+x.sh+' · '+x.n+' slide</button>').join(''),p=>p.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>dl(L[+b.dataset.j])))}
+  pop('Xuất bảng PowerPoint','<label class="xmn" style="display:block"><input type="checkbox" id="xnh"'+(XNHAN?' checked':'')+'> Nhân sẵn số tờ (số trước a3/a4/a6) để Ctrl+P ra đúng số giấy</label><div class="xmn">Mỗi khổ giấy 1 file. Dòng trống trong bảng = ngắt sang bảng mới; 1–4 dòng chia ô, từ 5 dòng là bảng liệt kê.</div>'+L.map((x,j)=>'<button data-j="'+j+'">⬇ '+x.sh+' · '+x.n+' slide</button>').join('')+'<button id="xzip">⬇ Tải cả '+L.length+' file (.zip)</button>',p=>{p.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>dl(L[+b.dataset.j]));$('#xnh').onchange=e=>{XNHAN=e.target.checked;LS.xnhan=XNHAN?'1':'0';exportBoards()};$('#xzip').onclick=async()=>{const fs=[];for(const x of L)fs.push({n:nm+' - '+x.sh+'.pptx',d:new Uint8Array(await x.b.arrayBuffer())});const z=zip(fs),a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=nm+' - PowerPoint.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}})}
  catch(e){msg('Lỗi xuất bảng: '+e)}}
 function exportXlsx(){if(xMissing(xPlanAll()))return xAsk();try{const b=buildXlsx(),a=document.createElement('a'),n=xlName();a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);msg('Đã tạo '+n+' (Sheet3, A3, A4, A6, không công thức)')}catch(e){msg('Lỗi tạo Excel: '+e)}}
 async function loadFresh(){if(!LS.src)throw'chưa chọn tab';const j=await (await fetch(API+'?action=read&tab='+encodeURIComponent(LS.src))).json();if(j.error)throw j.error;LS.data=JSON.stringify(j.values);try{LS.fmt=JSON.stringify({fmt:j.fmt,disp:j.disp,def:j.def,cw:j.cw})}catch(e){}parse(j.values,j)}
 const DF=[['gia','Giá bán'],['goc','Giá gốc'],['qt','Quà tặng'],['ad','Áp dụng'],['dvt','Quy cách'],['ten','Tên hàng'],['nh','Nhãn']];
-function diffRow(r){if(!r.sku)return null;const L=D.idx[r.sku];if(!L)return r.e?{gone:true}:null;const o=r.e;if(!o)return{isNew:true,n:L[0],fields:[]};
+function diffRow(r){if(!r.sku||r.fr)return null;const L=D.idx[r.sku];if(!L)return r.e?{gone:true}:null;const o=r.e;if(!o)return{isNew:true,n:L[0],fields:[]};
  const n=L.find(x=>x.gia==o.gia&&x.qt==o.qt&&x.ad==o.ad)||(L.length==1?L[0]:(L.find(x=>x.qt==o.qt)||L.find(x=>x.gia==o.gia)));if(!n)return null;const fl=[];
  DF.forEach(([f,lab])=>{const a=o[f],b=n[f],same=(f=='gia'||f=='goc')?(+a==+b):(String(a==null?'':a).trim()==String(b==null?'':b).trim());if(!same)fl.push({f,lab,from:a,to:b,edited:!!(r.ed&&r.ed[f])||(f=='ten'&&!!r.tm)})});return fl.length?{n,fields:fl}:null}
 const fv=(f,x)=>(x===''||x==null)?'(trống)':((f=='gia'||f=='goc')?fm(+x):String(x));
@@ -1227,11 +1250,16 @@ function openSess(x){popItems(esc(x.name),[['Mở phiên này (thay bảng hiệ
 const FK=['sku','nh','ten','dvt','gia','goc','qt','ad','g'],FN={sku:'SKU',nh:'Nhãn',ten:'Tên hàng',dvt:'Quy cách',gia:'Giá bán',goc:'Giá gốc',qt:'Quà tặng',ad:'Áp dụng',g:'Ghi chú'};
 let CF={},FIND=null,SL=null,VV=[],ED=null,CR=null,FL=null,UN=(()=>{try{return JSON.parse(LS.un||'{}')}catch(e){return{}}})(),lastTap=[0,-1,-1],pf=0;
 const M=$('#main');
-function mkVal(sh){const R=S[sh],P=(resolveWaves(R),plan(R,sh)),G=grp(R,sh,P);PL=P;GL=G;return R.map((r,i)=>{const e=r.e||{},p=P[i]||{},ab=p.abs!==undefined;return{sku:r.sku,nh:bn(e)||e.nh||'',ten:e.ten?(p.name||e.ten)+(r.tm||ab?'':G[i].t||''):'',dvt:e.dvt,gia:fm(e.gia),goc:fm(e.goc),qt:e.qt,ad:e.ad,g:!r.sku?'':r.err||(r.g!==undefined?r.g:sh=='A6'?(p.name?p.n+'a6':r.n):ab?'↳ đã ghép vào dòng '+(p.abs+1):G[i].g||'')}})}
+function mkVal(sh){const R=S[sh],P=(resolveWaves(R),plan(R,sh)),G=grp(R,sh,P);PL=P;GL=G;return R.map((r,i)=>{const e=r.e||{},p=P[i]||{},ab=p.abs!==undefined;return{sku:r.sku,nh:bn(e)||e.nh||'',ten:e.ten?(p.name||e.ten)+(r.tm||ab?'':G[i].t||''):'',dvt:e.dvt,gia:pctOf(e)||fm(e.gia),goc:fm(e.goc),qt:e.qt,ad:e.ad,g:!r.sku?'':r.err||(r.g!==undefined?r.g:sh=='A6'?(p.name?p.n+'a6':r.n):ab?'↳ đã ghép vào dòng '+(p.abs+1):G[i].g||'')}})}
 function setF(sh,i,f,v){const r=S[sh][i];v=v==null?'':String(v);
  if(f=='sku')return fill(sh,i,v);
  if(f=='g'){if(sh=='A6')r.n=v;r.g=v;r.err='';return 0}
- r.e=Object.assign({},r.e||{});r.e[f]=(f=='gia'||f=='goc')&&/\d/.test(v)?+v.replace(/\D/g,''):v;if(f=='ten')r.tm=1;r.ed=Object.assign({},r.ed||{},{[f]:1});return 0}
+ r.e=Object.assign({},r.e||{});r.e[f]=(f=='gia'||f=='goc')&&/\d/.test(v)&&!/%/.test(v)?+v.replace(/\D/g,''):v;if(f=='ten')r.tm=1;r.ed=Object.assign({},r.ed||{},{[f]:1});
+ /* dòng phần trăm tự do: không có SKU nhưng ô giá KM gõ 15% / -15%. Web tự đặt mã %1, %2... để dòng được tính như mọi dòng khác */
+ if(f=='gia'){r.e.dp=null;
+  if(/%/.test(v)&&/\d/.test(v)){r.e.gia=v.trim();if(!r.sku){r.sku='%'+(1+Math.max(0,...S[sh].map(x=>/^%\d+$/.test(x.sku||'')?+x.sku.slice(1):0)));r.fr=1;r.err='';r.e.sku=r.sku}}
+  else if(r.fr){r.sku='';r.fr=undefined;r.e.sku=''}}
+ return 0}
 const LASTC=8;let XS=[];
 const RS=()=>SL?XS.concat([SL]):[],inSel=(r,c)=>RS().some(g=>r>=g.r1&&r<=g.r2&&c>=g.c1&&c<=g.c2),same=(a,b)=>a.r1==b.r1&&a.r2==b.r2&&a.c1==b.c1&&a.c2==b.c2;
 const selRows=raw=>{const t=new Set();RS().forEach(g=>{for(let r=g.r1;r<=g.r2;r++)t.add(r)});
@@ -1533,6 +1561,307 @@ function classQuayOld(ten,grp,sub){const nm=qStrip(String(ten||'').replace(/nằ
  if(/(^|[^a-z])nu([^a-z]|$)/.test(ctx))return'NU';if(/(^|[^a-z])nam([^a-z]|$)/.test(ctx))return'NAM';
  if(KQ_UNISEX.test(cm))return'NAM_NU';
  return''}
+/* ===== PHÂN QUẦY THEO TÊN HÀNG (Kiểm bảng: NAM / NỮ / TRẺ EM / TỔNG HỢP) =====
+   Bản chép nguyên từ bộ LocQuay.gs (lq_classifyItem_), chỉ đổi tên hàm classQuay gọi sang. Muốn đổi cách phân quầy thì sửa ở đây và sửa cả LocQuay.gs cho khớp. */
+var LQ_UNISEX_RE_=/aothun/;var LQ_WHY_='';
+function lq_stripVn_(str) {
+  return String(str || "")
+    .toLowerCase()
+    .replace(/đ/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+var LQ_STRONG_ = ["balo", "bcd", "cdg", "chieu", "dep", "drap", "giay", "giuong", "goi", "goiom", "gotua", "guoc", "khan", "klen", "klua", "kmat", "ktam", "kvoan", "men", "mung", "nem", "nhua", "pkien", "sadanl", "sandal", "sandanl", "stargo", "tamtrai", "tham", "vali", "valy", "vidai", "vigap"];   // hàng gia dụng: có từ này ở đâu cũng là TỔNG HỢP
+var LQ_WEAK_ = ["boc", "cap", "caravat", "chan", "cop", "deo", "kep", "laptop", "mic", "mu", "nit", "non", "om", "tat", "trum", "tui", "tuyet", "vanh", "vi", "vo", "xach"];       // phụ kiện: chỉ tính khi là từ đầu (tên sản phẩm) hoặc tên không có từ may mặc
+var LQ_GARMENT_ = ["ao", "baba", "bodai", "bodo", "bodolot", "bolung", "bongan", "dam", "dui", "gile", "hoodie", "jean", "jeans", "kaki", "kate", "khoac", "lanh", "legging", "linen", "lot", "ngu", "nguc", "phao", "pijama", "polo", "pyjama", "q", "quan", "short", "somi", "sooc", "thun", "tole", "vay", "vest", "voan", "yem"];
+var LQ_GEN_NU_ = ["dam", "nguc", "nu", "vay"];
+var LQ_STOP_ = ["coop", "select", "finest"];
+var LQ_FILL_ = ["au", "bo2", "bt", "cai", "combo", "doi", "hop", "km", "s", "set", "sp"];
+var LQ_VOC_ = ["ao", "au", "ba", "baba", "baby", "balo", "bao", "bau", "bcd", "be", "bit", "bo", "bo2", "boc", "bodai", "bodo", "bodolot", "bolung", "bong", "bongan", "bop", "boxer", "bt", "bx", "ca", "cai", "cao", "cap", "caravat", "cau", "cdg", "chan", "chieu", "choang", "cly", "combo", "coop", "cop", "ct", "ctrai", "cua", "cvai", "dai", "dam", "day", "de", "deo", "dep", "dept", "doi", "dong", "drap", "dt", "du", "dui", "em", "finest", "g", "ga", "gai", "gang", "gangtay", "gap", "giay", "gile", "giuong", "goi", "goiom", "gotua", "guoc", "hai", "halloween", "hoa", "hoc", "hoodie", "hop", "hs", "jean", "jeans", "jogger", "kaki", "kate", "kep", "kh", "khan", "khang", "khanh", "khau", "khoac", "kids", "kien", "kieu", "kk", "kl", "klen", "klua", "kly", "km", "kmat", "ktam", "ktay", "kvoan", "la", "lanh", "laptop", "legging", "len", "linen", "lo", "lot", "lt", "lua", "lung", "man", "men", "mic", "mu", "mua", "mung", "na", "nam", "ncc", "nem", "ngan", "ngu", "nguc", "nhi", "nhua", "nit", "no", "noel", "non", "nt", "ntpl", "nu", "nut", "om", "ong", "phao", "phi", "phu", "pijama", "pkien", "polo", "pyjama", "q", "quan", "quil", "r", "ruot", "s", "sadanl", "san", "sandal", "sandanl", "select", "set", "short", "sinh", "sku", "sm", "sn", "so", "somi", "sooc", "sp", "ss", "stargo", "tai", "tam", "tamtrai", "tap", "tat", "tay", "te", "tha", "tham", "that", "thieu", "thun", "tl", "to", "tole", "trai", "trang", "tre", "trum", "tt", "tui", "tuyet", "tx", "vai", "vali", "valy", "vanh", "vat", "vay", "ve", "vest", "vi", "vidai", "vigap", "vo", "voan", "xach", "yem"];
+var LQ_NOSEG_ = ["au", "ba", "bau", "be", "bo2", "boc", "bop", "bt", "ca", "cai", "de", "deo", "doi", "du", "dui", "em", "ga", "gai", "hoa", "hop", "kep", "km", "la", "lo", "mic", "mu", "nit", "om", "ong", "so", "sp", "te", "vai", "vi"];     // từ ngắn dễ trùng chữ trong nhãn hiệu: chỉ nhận khi đứng riêng 1 từ
+var LQ_HEADONLY_ = ["q", "r", "g", "s", "vo"];
+var LQ_WEAKHEAD_ = ["ktay", "du", "vai", "hai", "bop"];   // chỉ là hàng tổng hợp khi đứng ĐẦU tên: "Dù xếp" (ô), "Vải áo dài" (vải bán theo mét); "áo lót nam ktay" (không tay) thì không
+var LQ_TEXTILE_ = [];   // (đã bỏ) khăn luôn là hàng TỔNG HỢP, kể cả khi tên ghi trẻ em
+var LQ_BRANDS_ = ["nutco"];    // nhãn hiệu bắt đầu bằng nu / nam: không phải giới tính
+var LQ_QUAY_ORDER_ = ["NAM", "NU", "TRE_EM", "TONG_HOP"];
+function lq_in_(arr, x) { return arr.indexOf(x) !== -1; }
+// các từ chỉ khác nhau ở dấu (giày/giấy, chăn/chần, đầm/đậm, gối nằm/nam): xử lý bằng chữ CÓ DẤU gốc trước khi bỏ dấu
+function lq_prep_(s) {
+  var t0 = String(s || "");
+  for (var pi = 0; pi < 5; pi++) { // tiền tố do người nhập thêm (có thể lặp: "C-F-Ao somi")
+    var t1 = t0.replace(/^\s*(?:@|c|gm|tm|f|ksd|au|s|q|bt|km|\d{6,8})\s*-\s*/i, "");
+    if (t1 === t0) break;
+    t0 = t1;
+  }
+  return t0.replace(/nằm/gi, " ").replace(/giấy/gi, " tissue ").replace(/chần/gi, " quilt ").replace(/đậm/gi, " dark ")
+    .replace(/(^|[^A-Za-z])(dep|men|goi|khan|nem|giay|tui)(?=\d)/gi, function (m, pre, w) { return pre + w.replace(/[aeiouy]/gi, ""); })
+    .replace(/(^|[^A-Za-z])tat(?=-)/gi, "$1tt")   // TAT-Q001 là mã hàng
+    .replace(/bcd(?=-)/gi, "bcx")                  // BCD-P123 là mã kiểu dáng (còn "@BCD Stef 1.6x2m" là bộ chăn drap)
+    .replace(/([a-z])TE(?!EN)/g, "$1 TE ").replace(/(^|\s)TE(?=[a-z])/g, "$1TE ")   // tách chữ TE dính liền (AothunTENT, DepTE, TEsuong) cho dễ đọc
+    .replace(/(^|[^A-Za-z])ba\s*l[oôỗốồ](?![A-Za-z])/gi, function (m, pre) { return /(^|[^A-Za-z])(áo|ao)(?![A-Za-z])/i.test(s) ? pre + "bl" : m; }); // DEP278 = mã hàng (đã bỏ nguyên âm cho khỏi hiểu là "dép")
+}
+var LQ_COLORS_ = ["xam", "xanh", "do", "den", "tim", "hong", "nau", "vang", "cam", "trang", "bac", "kem", "reu", "ghi"];
+// tên có quy cách kích thước kiểu 1.6x2m / 40x60x12cm / 38x80cmx100g: đặc trưng của hàng gia dụng (gối, mền, drap, khăn...)
+function lq_hasDim_(name) {
+  return /\d+(?:[.,]\d+)?\s*x\s*\d+(?:[.,]\d+)?(?:\s*x\s*\d+(?:[.,]\d+)?)?(?:cm|m|g(?![a-z]))/.test(lq_stripVn_(name));
+}
+
+// tách 1 cụm chữ cái thành các từ trong từ điển; đoạn lạ là "?"; ratio = tỉ lệ chữ lạ tối đa được chấp nhận
+function lq_seg_(w, ratio) {
+  if (lq_in_(LQ_VOC_, w)) return [w];
+  var n = w.length, dp = [], i, j, g, p;
+  for (i = 0; i <= n; i++) dp.push(null);
+  dp[0] = { u: 0, c: 0, l: [] };
+  function better(a, b) { return !b || a.u < b.u || (a.u === b.u && a.c < b.c); }
+  for (i = 0; i < n; i++) {
+    if (!dp[i]) continue;
+    for (j = i + 1; j <= Math.min(n, i + 9); j++) {
+      p = w.substring(i, j);
+      if (lq_in_(LQ_VOC_, p) && !lq_in_(LQ_NOSEG_, p) && (!lq_in_(LQ_HEADONLY_, p) || i === 0)) {
+        var c1 = { u: dp[i].u, c: dp[i].c + 1, l: dp[i].l.concat([p]) };
+        if (better(c1, dp[j])) dp[j] = c1;
+      }
+    }
+    for (g = 1; g < 9; g++) {
+      if (i + g > n) break;
+      var c2 = { u: dp[i].u + g, c: dp[i].c + 1, l: dp[i].l.concat(["?"]) };
+      if (better(c2, dp[i + g])) dp[i + g] = c2;
+    }
+  }
+  var best = dp[n];
+  if (!best) return [w];
+  var lst = best.l, known = lst.filter(function (x) { return x !== "?"; }), out = [];
+  lst.forEach(function (x) { if (x === "?" && out.length && out[out.length - 1] === "?") return; out.push(x); });
+  var klen = known.reduce(function (s, x) { return s + x.length; }, 0);
+  if (known.length === 1 && lst[0] === known[0] && (lq_in_(["nam", "nu"], known[0]) || lq_in_(LQ_STRONG_, known[0])) &&
+      (known[0].length >= 3 || (known[0] === "nu" && !lq_in_(LQ_BRANDS_, w)))) return out;
+  if (known.length === 1 && lst[0] === known[0] && (known[0] === "ao" || known[0] === "quan") && n >= 4) return out;
+  if (known.length >= 2 && klen >= 4 && best.u <= ratio * n) return out;
+  return [w];
+}
+function lq_tokens_(name, ratio) {
+  var t = lq_stripVn_(lq_prep_(name)).replace(/viet\s*nam/g, "vn").replace(/thunu/g, "thun nu");
+  var parts = t.match(/[a-z]+|\d+/g) || [], out = [];
+  parts.forEach(function (pc) {
+    if (/^\d+$/.test(pc)) out.push("#"); else lq_seg_(pc, ratio).forEach(function (x) { out.push(x); });
+  });
+  return out;
+}
+
+// Cách A / B: trả { s: [các quầy], why: lý do }
+function lq_classifySet_(itemName, groupName, subName, ratio) {
+  var rw = lq_stripVn_(lq_prep_(itemName)).replace(/viet\s*nam/g, "vn").split(/[^a-z0-9]+/);
+  var T = lq_tokens_(itemName, ratio), i;
+  for (i = 1; i < T.length; i++) if (lq_in_(LQ_STOP_, T[i])) { T = T.slice(0, i); break; }
+  var K = T.filter(function (x) { return x !== "#" && x !== "?"; });
+  var ctx = lq_tokens_(String(groupName || "") + " " + String(subName || ""), ratio);
+  var head = "";
+  for (i = 0; i < K.length; i++) if (!lq_in_(LQ_FILL_, K[i])) { head = K[i]; break; }
+  function has() { for (var a = 0; a < arguments.length; a++) if (lq_in_(K, arguments[a])) return true; return false; }
+  function adj(a, b) { for (var q = 0; q < K.length - 1; q++) if (K[q] === a && K[q + 1] === b) return true; return false; }
+  var garment = K.some(function (x) { return lq_in_(LQ_GARMENT_, x); }) ||
+    adj("bo", "lung") || adj("bo", "ngan") || adj("bo", "dai") || adj("bo", "do") || adj("bo", "dolot") || adj("bo", "mac");   // "Bộ lửng", "Bộ đồ bầu"
+  var nam0 = has("nam"), q;
+  var nu0 = K.some(function (x, ix) { return lq_in_(LQ_GEN_NU_, x) && !(x === "dam" && ix > 0 && lq_in_(LQ_COLORS_, K[ix - 1])); });
+  for (q = 0; q < K.length - 1; q++) if (lq_in_(["kk", "kaki", "jean", "short", "tt"], K[q]) && K[q + 1] === "na") nam0 = true;
+  if (!nam0 && has("bau") && (garment || head === "bo" || head === "do")) nu0 = true;   // "Bộ đồ bầu", "Q.bầu"; không phải "Giỏ bầu"
+  if (!nam0 && (has("kieu") || has("baba") || adj("bo", "phi") || (adj("bo", "to") && adj("to", "tam")))) nu0 = true;   // "áo kiểu", "đầm kiểu" (3.483/3.501 mã), bà ba, bộ phi, bộ tơ tằm: đồ nữ
+  var exN = has("nam"), exU = has("nu");
+
+  // ô tên hàng bị lỗi công thức ("tham chiếu ngoài", #REF!...): không đọc được nên cho vào cả 4 quầy và báo
+  if (/tham chiếu ngoài|#REF|#N\/A|#NAME|#VALUE|Err:5/i.test(String(itemName || ""))) return { s: ["NAM", "NU", "TRE_EM", "TONG_HOP"], why: "default" };
+  // quy tắc chủ tiệm chốt: quần tất -> NỮ
+  if (adj("quan", "tat")) return { s: ["NU"], why: "rule" };
+
+  var teStrong = adj("tre", "em") || adj("be", "gai") || adj("be", "trai") || adj("so", "sinh") || has("kids", "baby") || adj("nhi", "dong") || adj("hoc", "sinh") || has("babiboo") || has("cvai", "ctrai") || lq_hsKid_(itemName);
+  var nmTe = teStrong || lq_in_(rw, "te") || lq_kidSize_(itemName);
+  var cxTe = (lq_in_(ctx, "tre") && lq_in_(ctx, "em")) || lq_in_(ctx, "baby") || lq_in_(ctx, "children");
+
+  // đồ hóa trang Noel / Halloween: cho vào cả TRẺ EM lẫn TỔNG HỢP cho chắc
+  if (!lq_in_(rw, "nam") && !lq_in_(rw, "nu") && (/noel|halloween/.test(lq_stripVn_(itemName)) || adj("hoa", "trang"))) return { s: ["TRE_EM", "TONG_HOP"], why: "strong" };
+
+  // "Áo khăn len nữ" là áo; "Q.lót giay nữ" (quần lót giấy) là quần lót: "khăn" / "giay" không phải hàng gia dụng / giày khi tên bắt đầu bằng từ may mặc
+  var strongWords = K.filter(function (x) { return lq_in_(LQ_STRONG_, x); });
+  var khanOnlyAfterGarment = strongWords.length > 0 && strongWords.every(function (x) { return x === "khan" || x === "giay"; }) && lq_in_(["ao", "dam", "vay", "quan", "q"], head);
+  var goiOnlyOnPants = strongWords.length > 0 && strongWords.every(function (x) { return x === "goi"; }) && lq_in_(["q", "quan"], head);
+  var wearable = ["ao", "quan", "q", "dam", "vay", "thun", "somi", "short", "jean", "kaki", "kate", "khoac", "pyjama", "nguc"];
+  var afterWear = strongWords.length > 0 && strongWords.every(function (x) { return x === "khan" || x === "giay" || x === "goi" || x === "dep"; }) && K.some(function (x, ix) {
+    if (!lq_in_(strongWords, x)) return false;
+    var firstWear = -1, z;
+    for (z = 0; z < ix; z++) if (lq_in_(wearable, K[z])) { firstWear = z; break; }
+    return firstWear >= 0 && !lq_in_(["ao", "bo", "ruot", "r", "vo", "combo"], K[ix - 1]);   // "Q.lót giay nữ", "Q.lo kaki TE tui goi", "Athun TE in d.giay"
+  });
+
+  // 1) hàng gia dụng chắc chắn -> TỔNG HỢP (hàng dệt gia dụng mà tên ghi trẻ em thì cho vào cả TRẺ EM)
+  if ((strongWords.length > 0 && !khanOnlyAfterGarment && !goiOnlyOnPants && !afterWear) || adj("g", "nam") || adj("ga", "giuong") || adj("ao", "mua") || adj("tam", "trai") || adj("my", "pham") ||
+      adj("tui", "ngu") || adj("tap", "de") || adj("no", "vai") || adj("cau", "vai") || adj("ve", "cau") || adj("bo", "nut") || adj("choang", "tam") || adj("tam", "lot") || (head === "man" && adj("man", "cua")) || (head === "mu" && adj("mu", "bao")) || (head === "day" && (adj("day", "da") || adj("day", "cung"))) ||
+      (!garment && (adj("du", "xep") || adj("du", "thuong") || adj("du", "mo"))) || (head === "bit" && adj("bit", "tai")) || (head === "ba" && adj("ba", "lo")) ||
+      (head === "o" && has("ngan")) || (head === "g" && (adj("g", "tay") || adj("g", "san"))) || /(^|[^a-z])kh?\.?\s*trang/i.test(lq_stripVn_(itemName)) ||
+      (head === "t" && adj("t", "lot")) || (head === "o" && adj("o", "ngan")) || (head === "i") ||
+      ((head === "kh" || head === "k") && adj(head, "trang")) || adj("bo", "ktay") || lq_fabric_(itemName) ||
+      (head === "k" && (adj("k", "mat") || adj("k", "tam") || adj("k", "tay") || adj("k", "xo") || adj("k", "lau") || adj("k", "quan") || adj("k", "voan") || adj("k", "len") || adj("k", "lua"))) || (head === "kh" && (adj("kh", "mat") || adj("kh", "tam") || adj("kh", "len"))) || adj("bo", "quil") ||
+      (!garment && (lq_hasDim_(itemName) || lq_hasDimLoose_(itemName)))) return { s: (nmTe && K.some(function (x) { return lq_in_(LQ_TEXTILE_, x); })) ? ["TRE_EM", "TONG_HOP"] : ["TONG_HOP"], why: "strong" };
+
+  // 2) phụ kiện (tên sản phẩm là phụ kiện, hoặc tên không có từ may mặc nào) -> TỔNG HỢP
+  var tatCa = head === "tat" && K.length > 1 && K[K.indexOf("tat") + 1] === "ca";
+  var weakHit = ((lq_in_(LQ_WEAK_, head) || lq_in_(LQ_WEAKHEAD_, head)) && !tatCa && !(head === "chan" && adj("chan", "vay"))) || (head === "ong" && adj("ong", "tay")) || (head === "bao" && adj("bao", "tay")) || (head === "gang" && adj("gang", "tay")) ||
+    (head === "khau" && adj("khau", "trang")) || (head === "that" && adj("that", "lung")) || (head === "day" && adj("day", "nit")) ||
+    (head === "ca" && adj("ca", "vat")) || (head === "vi" && adj("vi", "gap"));
+  if (weakHit) return { s: ["TONG_HOP"], why: "weak" };
+  // có chữ phụ kiện nhưng không phải tên sản phẩm (vd "bộ bao tay chân" của bé): nếu có dấu hiệu trẻ em thì cho vào cả TRẺ EM lẫn TỔNG HỢP
+  if (!garment && K.some(function (x) { return lq_in_(LQ_WEAK_, x); }) && !adj("tat", "ca")) return { s: (nmTe || cxTe) ? ["TRE_EM", "TONG_HOP"] : ["TONG_HOP"], why: "weak" };
+
+  // 3) trẻ em (bé gái / bé trai / đầm trẻ em đều là TRẺ EM); áo lá trẻ em: cả NỮ lẫn TRẺ EM
+  if (nmTe) {
+    if (adj("ao", "la")) return { s: ["NU", "TRE_EM"], why: "rule" };
+    var te = ["TRE_EM"];
+    if (!teStrong && exN) te.push("NAM");   // dấu hiệu trẻ em yếu (chữ TE, cỡ) mà tên lại ghi nam / nữ rõ: cho vào cả quầy đó
+    if (!teStrong && exU) te.push("NU");
+    return { s: te, why: "te" };
+  }
+  if (cxTe && !(nam0 || nu0)) return { s: garment ? ["TRE_EM"] : ["TRE_EM", "TONG_HOP"], why: "te-ctx" };
+
+  // 4) nam / nữ ghi trong tên
+  if (nam0 && nu0) return { s: ["NAM", "NU"], why: "both" };
+  if (nu0) return { s: ["NU"], why: "name" };
+  if (nam0) return { s: ["NAM"], why: "name" };
+
+  // 5) tên không ghi nam / nữ thì xem nhãn nhóm phía trên (nhãn ghi cả nam lẫn nữ thì cho vào cả 2)
+  var cN = lq_in_(ctx, "nam"), cU = lq_in_(ctx, "nu");
+  if (cU && !cN) return { s: ["NU"], why: "ctx" };   // nhãn ghi cả nam lẫn nữ (vd THỜI TRANG NỮ - NAM) không nói gì về từng mã: bỏ qua
+  if (cN && !cU) return { s: ["NAM"], why: "ctx" };
+
+  // 6) không có dấu hiệu giới tính: hàng may mặc -> NAM + NỮ; hoàn toàn lạ -> cả 4 quầy (thà dư chứ không sót)
+  if (garment) return { s: ["NAM", "NU"], why: "garment" };
+  return { s: ["NAM", "NU", "TRE_EM", "TONG_HOP"], why: "default" };
+}
+
+function lq_classifyLegacy_(itemName, groupName, subName) {
+  var noTrapName = String(itemName || "").replace(/nằm/gi, " ");
+  var nm = lq_stripVn_(noTrapName).replace(/viet\s*nam/g, "vn");
+  var cm = nm.replace(/[^a-z0-9]/g, "");
+  var ctx = (lq_stripVn_(groupName) + " " + lq_stripVn_(subName)).replace(/viet\s*nam/g, "vn");
+  var reTH = /(?:chan(?!\s*vay)|drap|ga giuong|goi|(?<!inside)men|khan|kmat|ktam|dep|giay|sandal|\bvo\b|\btat\b(?!\s*ca\b)|balo|ba lo|valy|vali|^non\b|^mu\b|that lung|day nit|khau trang|gang tay|bao tay|tap de|ao mua|nem\b|chieu\b|tham\b|tam trai|bo trai|vi gap|ca vat|caravat|mung|gotua|(?:^|[^a-z])g\.\s*nam|(?:^|[^a-z])nem)/;
+  var isBagTui = /tui/.test(nm) && !/\b(q|quan|ao|bo|dam|vay|short|kate|kaki)\b/.test(nm);
+  if (isBagTui || reTH.test(nm) || /^vo(nam|nu|tre|be)/.test(cm) || /nemxep/.test(cm)) return "TONG_HOP";
+  if (/ao\s*la\b/.test(nm) && /tre\s*em|treem|\bbe\b/.test(nm)) return "NU";
+  var reTE = /(?:tre em|treem|be trai|betrai|be gai|begai|so sinh|nhi dong|kids|baby|thieu nhi|hoc sinh|\bbe\b|\bte\b)/;
+  if (reTE.test(nm) || ctx.indexOf("tre em") !== -1) return "TRE_EM";
+  var tNam = /\bnam\b/.test(nm) || /(?:kk|kaki|jean|short)\s*na(?![a-z])/.test(nm);
+  var tNu = /\bnu\b/.test(nm) || /(?:^|\s)(?:dam|vay)(?:\s|$)/.test(nm);
+  var isNam, isNu;
+  if (tNam || tNu) { isNam = tNam; isNu = tNu; }
+  else { isNu = /nu/.test(cm) || /aonguc|dambau/.test(cm); isNam = /nam/.test(cm); }
+  if (!(tNam || tNu) && isNam && isNu && !/aonguc|dambau/.test(cm)) {
+    var iu = cm.indexOf("nu"), ia = cm.indexOf("nam");
+    if (iu < ia) isNam = false; else if (ia < iu) isNu = false;
+  }
+  if (isNu && !isNam) return "NU";
+  if (isNam && !isNu) return "NAM";
+  if (isNam && isNu) {
+    if (/nam\s*[-\/&,+]?\s*nu|nu\s*[-\/&,+]\s*nam/.test(nm)) return "NAM_NU";
+    return ""; // vừa nam vừa nữ mà không rõ: bỏ phiếu trắng
+  }
+  if (/(^|[^a-z])nu([^a-z]|$)/.test(ctx)) return "NU";
+  if (/(^|[^a-z])nam([^a-z]|$)/.test(ctx)) return "NAM";
+  if (LQ_UNISEX_RE_.test(cm)) return "NAM_NU";
+  return ""; // không có dấu hiệu nào: bỏ phiếu trắng (không phải bằng chứng là TỔNG HỢP)
+}
+
+// chữ mô tả loại hàng của dòng giảm %: bỏ phần trong ngoặc (hàng được trừ ra), "NCC BÙ SAU x%", "GIẢM x%"
+function lq_pctText_(colC, colG) {
+  var t = String(colC || "").trim() ? String(colC) : String(colG || "");
+  t = t.replace(/\(\s*tr[uừ][^)]*\)?/ig, " ")   // chỉ bỏ phần "(trừ ...)" là hàng được loại ra; ngoặc khác (vd "(Balo - Túi Xách)") vẫn là loại hàng
+    .replace(/(?:NCC\s+|THU\s+)?BÙ SAU[^\n]*/ig, " ")
+    .replace(/GIẢM\s*(?:TỚI|ĐẾN|TỪ)?\s*\d+(?:[.,]\d+)?(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*%/ig, " ");
+  return t.replace(/\s+/g, " ").trim();
+}
+// vải bán theo mét: ghi khổ (K1.5m, K1M5) hoặc đuôi số mét (-135M). 100% mã có dấu hiệu này trong danh mục là hàng tổng hợp
+function lq_fabric_(name) {
+  var t = String(name || "");
+  return /(^|[^A-Za-z])K\d(?:[.,]\d+)?m\d?(?![a-z])/i.test(t);
+}
+// quy cách NNxNN không ghi đơn vị (vd 80x200, 40x60): cũng là hàng gia dụng nếu tên không có từ may mặc
+function lq_hasDimLoose_(name) {
+  return /(^|[^0-9a-z.])\d{2,3}\s*x\s*\d{2,3}(?![0-9a-z])/.test(lq_stripVn_(name));
+}
+// "hs" = học sinh (Áo hs nam, Q.hs): không tính khi nằm trong mã kiểu QDDT.HS
+function lq_hsKid_(name) {
+  var t = String(name || "");
+  return /hsinh/i.test(t) || /(^|\s|\b[Qq]\.)hs(?:nam|nu)?(?![a-z])/.test(t) || /[a-z]HS(?:[A-Za-z]|\s|$)/.test(t) ||
+    /(?:^|\s)(?:Ao|Bo|Dam|[Qq]\.\w*)\s+HS(?:\s|$)/.test(t);   // "Ao HS NT", "Q.short HS dk" (HS viết hoa ngay sau từ may mặc); "ATX HS-T032" là mã nên không tính
+}
+// cỡ của trẻ em: tên kết thúc bằng khoảng tuổi (1-2, 3-4, 5-6, 7-8, 9-10, 0-2...) hoặc cỡ "s7" / "S-M" của đồ trẻ em
+function lq_kidSize_(name) {
+  var t = String(name || "").replace(/\s+/g, " ").trim();
+  return /(?:^|\s)\d{1,2}\s*-\s*\d{1,2}$/.test(t) ||            // tuổi: 1-2, 5-6, 9-10, 0-2
+    lq_heightEnd_(t) ||                                                // chiều cao: 60-70, 128-164, 150-190
+    /\s[sS]\d$/.test(t) || /\ss\d{1,2}$/.test(t) || /\s[sS]\d{1,2}-\d{2,3}$/.test(t) ||      // cỡ s7, s3-125
+    /[a-z]TE(?:[A-Z]|\d|\s|$)|(?:^|[^A-Za-z])TE(?!EN)[A-Z]|(?:^|\s)TE(?:\s|$)/.test(t) || // TE dính chữ (AothunTENT, DamthunTE, TEDT, TEG, jeanTE12) nhưng không phải TEEN
+    /(?:thun|jean|kaki|somi|khoac|dam|bo|ao|short|lung|dai|q)TE(?!EN)/.test(t) ||                // BothunTEqlung, Q.shortjeanTE53
+    /\sso\d{1,2}$/i.test(t) || /\ss\.\d{1,2}$/i.test(t) ||                                    // cỡ so5, s.5
+    lq_heightCode_(t);
+}
+function lq_heightEnd_(t) {
+  var m = /(?:^|\s)([1-9]\d{1,2})-([1-9]\d{1,2})$/.exec(t);
+  return !!m && +m[1] >= 40 && +m[2] <= 190 && +m[1] < +m[2];
+}
+// chiều cao kèm mã cuối (vd "110-160 P134"), hai số trong khoảng 40..190
+function lq_heightCode_(t) {
+  var m = /\s([1-9]\d{1,2})-([1-9]\d{1,2})\s+[A-Za-z]?\d{1,4}[A-Za-z]?$/.exec(t);
+  return !!m && +m[1] >= 40 && +m[2] <= 190 && +m[1] < +m[2];
+}
+// danh sách quầy của 1 mã quầy
+function lq_quayList_(code) {
+  if (code === "NAM_NU") return ["NAM", "NU"];
+  return String(code || "").split("+");
+}
+// mã quầy có thuộc quầy qc không
+function lq_quayHas_(code, qc) { return lq_in_(lq_quayList_(code), qc); }
+// danh sách quầy -> mã quầy ("NAM", "NAM_NU", "NAM+TONG_HOP"...)
+function lq_codeOf_(list) {
+  var o = LQ_QUAY_ORDER_.filter(function (x) { return lq_in_(list, x); });
+  return (o.length === 2 && o[0] === "NAM" && o[1] === "NU") ? "NAM_NU" : o.join("+");
+}
+// nhãn hiển thị ở cột QUẦY
+function lq_quayLabel_(code, single) {
+  var L = lq_quayList_(code);
+  if (L.length === 1) return single;
+  var sh = { "NAM": "NAM", "NU": "NỮ", "TRE_EM": "TE", "TONG_HOP": "TH" };
+  return L.map(function (x) { return sh[x] || x; }).join("/");
+}
+
+// Hàm phân loại chính: hợp kết quả của các cách nhận dạng
+function lq_classifyItem_(itemName, groupName, subName) {
+  LQ_WHY_ = "";
+  // ô tên hàng bị lỗi công thức ("Ô này chứa một tham chiếu ngoài..."): không đọc được tên nên cho vào cả 4 quầy (không để cách cũ đoán nhầm từ chữ "tham")
+  if (/tham chiếu ngoài|#REF|#N\/A|#NAME|#VALUE|Err:5/i.test(String(itemName || ""))) { LQ_WHY_ = "default"; return "NAM+NU+TRE_EM+TONG_HOP"; }
+  var A = lq_classifySet_(itemName, groupName, subName, 0.6);
+  var aUnknown = A.why === "default" && A.s.length === 4;   // cách A không nhận ra: bỏ phiếu trắng nếu cách khác có đáp án
+  var set = aUnknown ? [] : A.s.slice();
+  if (A.why !== "rule" && A.why !== "strong" && A.why !== "weak" && A.why !== "te") {
+    var B = lq_classifySet_(itemName, groupName, subName, 0.8);
+    var Lg = lq_classifyLegacy_(lq_prep_(itemName).replace(/dept/ig, "dpt").replace(/(áo|ao)\s*ba\s*l\S*/ig, "$1 bl")
+      .replace(/^(\W*(?:q\.?\s*l[oó]t|quần lót|quan lot).*?)gi[aà]y/i, "$1gy")        // quần lót giấy: không phải giày
+      .replace(/^(\W*(?:áo|ao|đầm|dam|váy|vay|quần|quan)\b.*?)kh[aă]n/i, "$1khn"),      // áo khăn len: không phải khăn
+      groupName, subName); // "Dept" là mã phòng ban, không phải "dép"
+    var voters = [B.s, Lg === "NAM_NU" ? ["NAM", "NU"] : (Lg ? [Lg] : [])];
+    voters.forEach(function (v) { if (v.length < 4) v.forEach(function (x) { if (!lq_in_(set, x)) set.push(x); }); });
+    if (!set.length) set = A.s.slice();
+  }
+  if (lq_hasDim_(itemName) && !lq_in_(set, "TONG_HOP")) set.push("TONG_HOP");
+  if (A.why !== "rule" && A.why !== "strong" && A.why !== "weak" && A.why !== "te" && !lq_in_(set, "TRE_EM") && /\s[1-9]$/.test(String(itemName || "").trim()) &&
+      lq_tokens_(itemName, 0.6).some(function (x) { return lq_in_(LQ_GARMENT_, x) && x !== "bo"; })) set.push("TRE_EM");   // "Áo sơ mi trắng nam DT 5": cỡ nhỏ thường là đồ trẻ em
+  var out = LQ_QUAY_ORDER_.filter(function (x) { return lq_in_(set, x); });
+  if (out.length > 1 && A.why !== "garment") LQ_WHY_ = (A.why === "default" || A.why === "both") ? A.why : "multi";
+  else if (out.length > 2) LQ_WHY_ = "multi";
+  if (out.length === 2 && out[0] === "NAM" && out[1] === "NU") return "NAM_NU";
+  return out.join("+");
+}
+function classQuay(ten,grp,sub){return lq_classifyItem_(ten,grp,sub)}
 const qTier=s=>{const x=qStrip(s);let n=0;['dong','bac','vang','bach kim'].forEach(w=>{if(new RegExp('(^|[^a-z])'+w+'([^a-z]|$)').test(x))n++});return n>=2};
 function kqScan(){if(D.qq)return D.qq;const out={},T=x=>String(x==null?'':x).trim();let g='',s='',last=null,pend=[];
  D.rows.forEach(e=>{
@@ -1552,7 +1881,7 @@ function kqScan(){if(D.qq)return D.qq;const out={},T=x=>String(x==null?'':x).tri
 function qOf(e){if(e&&e.id!=null){const m=kqScan();if(m[e.id])return m[e.id]}return classQuay(e&&e.ten)}
 function kqHas(code,q){return q=='ALL'||String(code).split('+').some(x=>x==q||(x=='NAM_NU'&&(q=='NAM'||q=='NU')))}
 function kqMatch(e,q){return q=='ALL'||kqHas(qOf(e),q)}
-const lqPct=t=>String(t||'').split(' · ').map(x=>x.replace(/\(\s*tr[uừ][^)]*\)?/ig,' ').replace(/(?:NCC\s+|THU\s+)?BÙ SAU.*/ig,' ').replace(/GIẢM\s*(?:TỚI|ĐẾN|TỪ)?\s*\d+(?:[.,]\d+)?(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*%/ig,' ').replace(/\s+/g,' ').trim()).filter(Boolean).join(' ');
+const lqPct=t=>String(t||'').split(' · ').map(x=>x.replace(/\(\s*tr[uừ][^)]*\)?/ig,' ').replace(/(?:NCC\s+|THU\s+)?BÙ SAU[^\n]*/ig,' ').replace(/GIẢM\s*(?:TỚI|ĐẾN|TỪ)?\s*\d+(?:[.,]\d+)?(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*%/ig,' ').replace(/\s+/g,' ').trim()).filter(Boolean).join(' ');
 const kmOf=e=>KM[String(e.sku).trim()]||[];
 function kqRowCls(e){const m=kmOf(e);return m.indexOf('A6')>=0?' k6':m.indexOf('A4')>=0?' k4':m.indexOf('A3')>=0?' k3':''}
 function kqOk(e){if(!kqMatch(e,KQ.q))return false;if(KQ.vd&&KQ.vd.length&&KQ.vd.indexOf(String(e.v||'').trim())<0)return false;const m=kmOf(e);if(KQ.v=='all')return true;if(KQ.v=='none')return!m.length;return m.indexOf(KQ.v)>=0}
@@ -1717,7 +2046,9 @@ let LF=[],LW={a:0,b:0},LCS=[],LL=[],LH=[],LP=[0],LN=[];
 const cdiv=t=>'<div class="c2">'+esc(t)+'</div>';
 function idxAt(y){let lo=0,hi=LF.length;while(lo<hi){const m=(lo+hi)>>1;if(LP[m+1]<=y)lo=m+1;else hi=m}return lo}
 function rowsHtml(a,b){let h='';for(let i=a;i<b;i++){const e=LF[i];
-  if(e.h){const hc=fcss(e.hf,null,0,{min:1});h+='<tr class="r3 h3" style="height:34px"><td'+st(LL[0],'n',hc)+'></td><td colspan="'+(LCS.length+1)+'" class="hz" style="'+hc+'"><div>'+esc(e.t)+'</div></td></tr>';continue}
+  if(e.h&&e.pi!=null){const k=e.pi,on=chk.has(k),si=LCS.findIndex(c=>c.k=='sku'),fe=LL.reduce((a,o)=>o.l!=null?Math.max(a,o.l+o.w):a,0);
+   h+='<tr class="r3'+(on?' s':'')+'" data-k="'+k+'" style="height:'+LH[i]+'px"><td'+st(LL[0],'n')+'><input type="checkbox"'+(on?' checked':'')+'></td><td'+st(LL[1],'n stt')+'></td>'+(si>=0?LCS.slice(0,si).map((c,x)=>'<td'+st(LL[x+2],'nw')+'></td>').join('')+'<td'+st(LL[si+2],'nw skc')+'>%</td>':'')+'<td colspan="'+(LCS.length-(si>=0?si+1:0))+'" style="padding:0;overflow:visible;vertical-align:middle"><div style="position:sticky;left:'+fe+'px;width:calc(100vw - '+(fe+16)+'px);box-sizing:border-box;padding:3px 10px;text-align:center;white-space:normal;line-height:1.3"><div>'+esc(e.pd)+'</div><div style="color:#d32f2f;font-weight:700;font-size:1.08em">'+esc(e.pg)+'</div></div></td></tr>';continue}
+  if(e.h){const hc=fcss(e.hf,null,0,{min:1});const pk=e.pi,pon=pk!=null&&chk.has(pk);h+='<tr class="r3 h3'+(pon?' s':'')+'"'+(pk!=null?' data-k="'+pk+'"':'')+' style="height:34px"><td'+st(LL[0],'n',hc)+'>'+(pk!=null?'<input type="checkbox"'+(pon?' checked':'')+'>':'')+'</td><td colspan="'+(LCS.length+1)+'" class="hz" style="'+hc+'"><div>'+esc(e.t)+'</div></td></tr>';continue}
   const k=e.id,on=chk.has(k);h+='<tr class="r3'+(on?' s':'')+(KQ?kqRowCls(e):'')+(F3&&F3.s&&F3.s.has(k)?(F3.cid==k?' f3c':' f3h'):'')+'" data-k="'+k+'" style="height:'+LH[i]+'px"><td'+st(LL[0],'n')+'><input type="checkbox"'+(on?' checked':'')+'></td><td'+st(LL[1],'n stt')+'>'+LN[i]+'</td>'+
    LCS.map((c,x)=>{const j=colIdx(c.k),nw=c.k!='ten';return'<td'+st(LL[x+2],(nw?'nw':'')+(c.k=='sku'?' skc':''),fcss(e.fm&&e.fm[j],e,j))+'>'+(nw?esc(H3[c.k][1](e))+(c.k=='sku'&&KQ?kqBadge(e):''):cdiv(H3[c.k][1](e)))+'</td>'}).join('')+'</tr>'}return h}
 function winHtml(a,b){const n=LCS.length+2;return'<tr class="sp"><td colspan="'+n+'" style="height:'+LP[a]+'px"></td></tr>'+rowsHtml(a,b)+'<tr class="sp"><td colspan="'+n+'" style="height:'+(LP[LF.length]-LP[b])+'px"></td></tr>'}
@@ -1739,7 +2070,7 @@ function uiRestore(){try{const u=JSON.parse(LS.ui||'null');if(!u)return;kqRestor
 function list(reset){autoLocal();LF=flt();f3Calc();const F=LF,dr=F.filter(e=>!e.h),all=dr.length&&dr.every(e=>chk.has(e.id));LCS=[...C3].sort((a,b)=>b.f-a.f);
  const cols=[{w:(KQ&&!KP)?0:34,fz:1},{w:42,fz:1}].concat(LCS.map(c=>({w:(CWS.Sheet3&&CWS.Sheet3[c.k])||fitW(H3[c.k][0]+' ▾ ',dr.map(H3[c.k][1]),c.k=='sku'||c.k=='ten',(c.k=='sku'&&KQ?118:16),c.k=='ten'?620:520),fz:c.f})));LL=lay(cols);
  let t=kpPg()?KP.start||0:0;LN=F.map(e=>e.h?0:++t);
- LH=F.map(e=>e.h?34:Math.max(30,Math.max(...LCS.map((c,x)=>c.k=='ten'?Math.min(2,Math.max(1,Math.ceil(tw(String(H3[c.k][1](e)||''),1)/Math.max(24,cols[x+2].w-14)))):1))*16+12));
+ LH=F.map(e=>e.h?(e.pi!=null?58:34):Math.max(30,Math.max(...LCS.map((c,x)=>c.k=='ten'?Math.min(2,Math.max(1,Math.ceil(tw(String(H3[c.k][1](e)||''),1)/Math.max(24,cols[x+2].w-14)))):1))*16+12));
  LP=[0];LH.forEach(h=>LP.push(LP[LP.length-1]+h));
  const cont=MT=='Sheet3'&&!POSW,sp=POS.Sheet3||{},sx=cont?M.scrollLeft:sp.x||0,sy=reset?0:cont?M.scrollTop:posY(sp),z=Z.Sheet3||1,first=Math.min(F.length,idxAt(sy/z)),a=Math.max(0,first-20),b=Math.min(F.length,first+60);LW={a,b};
  M.className='';M.style.fontFamily=ffam();M.innerHTML=head(cols,LL,['<input type="checkbox" id="ta"'+(all?' checked':'')+'>','STT'].concat(LCS.map(c=>H3[c.k][0]+'<u class="fi'+(CF[c.k]?' on':'')+'" data-f="'+c.k+'">▾</u>')),['',''].concat(LCS.map(c=>fcss(D.hdrFm&&D.hdrFm[colIdx(c.k)],null,0,{min:1}))),['',''].concat(LCS.map(c=>c.k))).replace(/<\/tr>$/,'</tr><tbody id="tb">')+winHtml(a,b)+'</tbody></table>';
