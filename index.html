@@ -233,6 +233,9 @@ function kmSync(){
  Object.keys(g).forEach(k=>{cur[k]=h6([...g[k]].sort().join('~'))});
  const prev=KD['#sig']&&typeof KD['#sig']=='object'?KD['#sig']:null;let n=0;
  if(prev)Object.keys(cur).forEach(k=>{if(prev[k]!==undefined&&prev[k]!==cur[k]&&(KM[k]||KN[k]||KD[k])){delete KM[k];delete KN[k];delete KD[k];n++}});
+ if(KD['#v']!==2){const mk=Object.keys(KM).concat(Object.keys(KN),Object.keys(KD)).filter(k=>k[0]!='#');/* dấu kiểm lưu trước bản vá: không biết thuộc đợt nào */
+  if(mk.length&&confirm('Dấu kiểm đang có chưa rõ thuộc đợt CNMS nào (có thể là của đợt cũ).\nOK = XÓA HẾT dấu kiểm và ghi chú để làm lại cho đợt này.\nHủy = giữ lại.')){const s=KD['#sig'];KM={};KN={};KD={};if(s)KD['#sig']=s;KMH=[];try{msg('Đã xóa hết dấu kiểm cũ')}catch(e){}}
+  KD['#v']=2}
  KD['#sig']=Object.assign({},prev||{},cur);
  LS.km=JSON.stringify(KM);LS.kn=JSON.stringify(KN);LS.kd=JSON.stringify(KD);
  if(n){KMH=[];try{msg('CNMS đổi: đã xóa dấu kiểm / ghi chú của '+n+' mã (cần làm bảng mới)')}catch(e){}try{workMirror()}catch(e){}}}
