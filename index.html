@@ -225,6 +225,17 @@ let D={idx:{},list:[],rows:[],hdr:null,xc:[]},S={tab:'Sheet3',A3:[],A4:[],A6:[]}
 let MT=null,UIP=null,UIR=0,UIT=0,PST=0,F3KEEP=null,POSW=0,POS=(()=>{try{return JSON.parse(LS.pos||'{}')||{}}catch(e){return{}}})();
 /* khóa nhận diện 1 dòng Sheet3 (id đổi khi Sheet đổi nên không lưu id) */
 function ek(e){return[e.sku,e.ad,e.goc,e.gia].map(x=>String(x==null?'':x)).join('|')}
+/* Dấu kiểm (KM/KN/KD) gắn với NỘI DUNG CNMS của từng mã: đổi đợt (ngày áp dụng / giá gốc / giá KM đổi) thì xóa dấu của mã đó, vì phải làm bảng mới */
+function kmSync(){
+ if(!D||!D.list||!D.list.length)return;
+ const g={},cur={};
+ D.list.forEach(e=>{const k=String(e.sku).trim();(g[k]||(g[k]=new Set())).add([e.ad,e.goc,e.gia].map(x=>String(x==null?'':x)).join('|'))});
+ Object.keys(g).forEach(k=>{cur[k]=h6([...g[k]].sort().join('~'))});
+ const prev=KD['#sig']&&typeof KD['#sig']=='object'?KD['#sig']:null;let n=0;
+ if(prev)Object.keys(cur).forEach(k=>{if(prev[k]!==undefined&&prev[k]!==cur[k]&&(KM[k]||KN[k]||KD[k])){delete KM[k];delete KN[k];delete KD[k];n++}});
+ KD['#sig']=Object.assign({},prev||{},cur);
+ LS.km=JSON.stringify(KM);LS.kn=JSON.stringify(KN);LS.kd=JSON.stringify(KD);
+ if(n){KMH=[];try{msg('CNMS đổi: đã xóa dấu kiểm / ghi chú của '+n+' mã (cần làm bảng mới)')}catch(e){}try{workMirror()}catch(e){}}}
 function chkKeys(){return UIP||[...chk].map(i=>D.list[i]&&ek(D.list[i])).filter(Boolean)}
 function chkMap(keys){chk.clear();if(!D.list.length){UIP=keys.length?keys:null;return}UIP=null;const m=new Map();D.list.forEach(e=>{const k=ek(e);if(!m.has(k))m.set(k,e.id)});
  keys.forEach(k=>{let id=m.get(k);if(id==null){const a=k.split('|'),e=D.list.find(x=>String(x.sku)==a[0]&&String(x.ad)==a[1])||D.list.find(x=>String(x.sku)==a[0]);if(e)id=e.id}if(id!=null)chk.add(id)})}
@@ -320,7 +331,7 @@ async function workBoot(){let rec=0;WKB=workBody();
  try{const o=await Promise.race([wdb('readonly',x=>x.get('w')),new Promise((ok,no)=>setTimeout(()=>no('chậm'),2000))]);
   if(o&&o.a&&o.t>WKT){const a=JSON.parse(o.a);['A3','A4','A6'].forEach(k=>{if(a[k])S[k]=a[k]});S.tab=a.tab||S.tab;WKT=o.t;WKB=workBody();rec=1;
    Object.keys(o.ls||{}).forEach(k=>{const v=o.ls[k];if(v!=null)lsPut(k,v);else try{localStorage.removeItem(k)}catch(e){}});
-   const J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'')||d}catch(e){return d}};KM=J('km',{});KN=J('kn',{});KD=J('kd',{});const x=J('xa',{});XA=x.a||{};XQ=x.q||{};POS=J('pos',{});UN=J('un',{});UNP=J('unp',{})}
+   const J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'')||d}catch(e){return d}};KM=J('km',{});KN=J('kn',{});KD=J('kd',{});const x=J('xa',{});XA=x.a||{};XQ=x.q||{};POS=J('pos',{});UN=J('un',{});UNP=J('unp',{});try{kmSync()}catch(e){}}
  }catch(e){if(e=='chậm')WKM=0/* đọc dự phòng quá chậm: không ghi đè nó */}
  WKR=1;return rec}
 function save(){workPut();autoLocal();uiSoon();try{sesSync()}catch(e){}}
@@ -350,7 +361,7 @@ function parse(v,X){const ck0=chkKeys();D={idx:{},list:[],rows:[],hdr:null,hdrFm
    else D.rows.push({h:1,t,hf:fr?(fr[1]||fr[0]||fr.find(x=>x)||null):null})}});
  Object.keys(D.idx).forEach(k=>{D.idx[k]=waveMerge(D.idx[k])});
  Object.keys(SRCI).forEach(k=>{const t=D.hdr?T(D.hdr[SRCI[k]]):'';if(t)H3[k][0]=t});
- D.xc=[...xs].sort((a,b)=>a-b);D.xc.forEach(j=>{H3['x'+j]=[(D.hdr&&T(D.hdr[j]))||'Cột '+(j+1),e=>e.r[j]==null?'':dd(e,j,fm(e.r[j])),120]});syncCols();chkMap(ck0)}
+ D.xc=[...xs].sort((a,b)=>a-b);D.xc.forEach(j=>{H3['x'+j]=[(D.hdr&&T(D.hdr[j]))||'Cột '+(j+1),e=>e.r[j]==null?'':dd(e,j,fm(e.r[j])),120]});syncCols();chkMap(ck0);try{kmSync()}catch(e){}}
 async function pickTab(){try{if(!tabs.length)tabs=(await (await fetch(API+'?action=tabs')).json()).tabs||[]}catch(e){}
  if(tabs.length)popItems('Chọn tab dữ liệu',tabs.map(t=>[t+(t==LS.src?' ✓':''),()=>load(t)]));
  else{const t=prompt('Không đọc được danh sách tab. Nhập đúng tên tab:',LS.src||'');if(t)load(t.trim())}}
@@ -1203,7 +1214,7 @@ async function applySess(d){
  if(d.src&&d.src!=LS.src){const old=LS.src;LS.src=d.src;try{await loadFresh()}catch(e){LS.src=old;msg('Không nạp được tab "'+d.src+'", giữ nguyên tab hiện tại')}}
  snap();['A3','A4','A6'].forEach(k=>S[k]=d[k]||[]);
  XA=Object.assign({},d.xa&&d.xa.a);XQ=Object.assign({},XQ,d.xa&&d.xa.q);LS.xa=JSON.stringify({a:XA,q:XQ});
- if(d.km){KM=d.km;KMH=[];LS.km=JSON.stringify(KM);KN=d.kn||{};LS.kn=JSON.stringify(KN);KD=d.kd||{};LS.kd=JSON.stringify(KD)}
+ if(d.km){KM=d.km;KMH=[];LS.km=JSON.stringify(KM);KN=d.kn||{};LS.kn=JSON.stringify(KN);KD=d.kd||{};LS.kd=JSON.stringify(KD);try{kmSync()}catch(e){}}
  if('kq' in d)kqRestore(d.kq);
  SL=null;CR=null;chk.clear()}
 async function renameLocal(x,given){const n=given||prompt('Tên mới:',x.name);if(!n||!n.trim()||n.trim()==x.name)return;const nm=n.trim();try{const f=(await dbq('readonly',z=>z.get(x.id)))||x;f.name=nm;await dbq('readwrite',z=>z.put(f));x.name=nm}catch(e){return msg('Không đổi được tên: '+e)}if((JSON.parse(LS.lcur||'{}')).id==x.id)LS.lcur=JSON.stringify({id:x.id,name:nm});msg('Đã đổi tên');draw()}
@@ -1537,6 +1548,7 @@ $('#ei').onkeydown=e=>{if(e.key!='Enter')return;e.preventDefault();const E=ED;if
  if(sku){const sh=S.tab,n=E.r+1+(ex||0),lastSku=S[sh][E.r]&&S[sh][E.r].sku;while(n>=S[sh].length)S[sh].push(blank());save();draw();multi=0;XS=[];pick(n,0,n,0);openEdit(n,0);LSKU=lastSku||'';sugg();const t=$('#main td[data-r="'+n+'"][data-c="0"]');t&&t.scrollIntoView({block:'nearest'})}}
 $('#ei').onpaste=e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(ED&&/\n/.test(t.trim())){e.preventDefault();const{r,c}=ED;closeEdit();SL={r1:r,c1:c,r2:r,c2:c};pasteTxt(t,false)}};
 let KPL=null,KQ=null,KP=null,KD={},KN={},KMH=[],KM={};try{KN=JSON.parse(LS.kn||'{}')||{}}catch(e){KN={}}try{KD=JSON.parse(LS.kd||'{}')||{}}catch(e){KD={}}try{KM=JSON.parse(LS.km||'{}')||{}}catch(e){KM={}}
+try{kmSync()}catch(e){}
 const KQN={NAM:'NAM',NU:'NỮ',TRE_EM:'TRẺ EM',TONG_HOP:'TỔNG HỢP',ALL:'TẤT CẢ'},QS={NAM:'Nam',NU:'Nữ',TRE_EM:'TE',TONG_HOP:'TH',NAM_NU:'Nam+Nữ'};
 const KQ_UNISEX=/aothun/;
 const qStrip=s=>String(s||'').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
