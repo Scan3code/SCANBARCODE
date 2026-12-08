@@ -633,6 +633,11 @@ const sx=i=>(i==null?0:i+1),HF={B:'sku',C:'nh',D:'ten',F:'dvt',G:'gia',I:'goc',K
 /* ô KHÁC NHAU giữa các bảng tách / các dòng ghép tên: tô ĐỎ TƯƠI, chữ trắng đậm nghiêng; tô sau cùng nên không bị định dạng riêng của ô đè mất */
 function rdI(r,l,i){return(i!=null&&r.xd&&r.xd[HF[l]])?hlI(r,l,i):i}
 function a6Diff(rs){const d={};rs=rs.filter(r=>r&&r.sku&&r.e);if(rs.length<2)return d;if(new Set(rs.map(r=>String(r.sku).trim())).size>1)d.sku=1;['gia','goc','qt','ad','nh','dvt'].forEach(f=>{if(new Set(rs.map(r=>xVal(r,f))).size>1)d[f]=1});return d}
+/* ô KHÁC NHAU giữa các bảng tách / các dòng ghép tên: tô ĐỎ TƯƠI, chữ trắng đậm nghiêng; tô sau cùng nên không bị định dạng riêng của ô đè mất */
+function rdI(r,l,i){return(i!=null&&r.xd&&r.xd[HF[l]])?hlI(r,l,i):i}
+/* dòng ghép tên: ô (quà / giá / ngày) bạn sửa ở dòng đại diện áp cho MỌI dòng tách ra khi xuất, không chỉ riêng dòng đầu */
+function a6R(R,i,k){const r=R[k],h=R[i];if(k==i||!h||!r||!r.e||!h.e)return r;const q={},he=h.ed||{},me=r.ed||{};['qt','gia','goc','ad'].forEach(f=>{if(f=='qt'?!me.qt:he[f])q[f]=h.e[f]});return Object.keys(q).length?Object.assign({},r,{e:Object.assign({},r.e,q)}):r}
+function a6Diff(rs){const d={};rs=rs.filter(r=>r&&r.sku&&r.e);if(rs.length<2)return d;if(new Set(rs.map(r=>String(r.sku).trim())).size>1)d.sku=1;['gia','goc','qt','ad','nh','dvt'].forEach(f=>{if(new Set(rs.map(r=>xVal(r,f))).size>1)d[f]=1});return d}
 function hlI(r,l,i){if(i!=null&&r.xd&&r.xd[HF[l]]){const k='x'+i;if(HLC[k]==null){XP.push(Object.assign({},XP[i],{fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FFFF0000'}},font:Object.assign({},(XP[i]||{}).font,{bold:true,italic:true,color:{argb:'FFFFFFFF'}})}));HLC[k]=XP.length-1}return HLC[k]}if(i==null||!(r.hl&&HF[l]&&r.hl[HF[l]]))return i;if(HLC[i]==null){XP.push(Object.assign({},XP[i],{fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}}));HLC[i]=XP.length-1}return HLC[i]}
 function sheet3Rows(){const raw=JSON.parse(LS.data||'[]'),C=STY.S3,rows=[],FX3=(()=>{try{return(JSON.parse(LS.fmt||'null')||{}).fmt||[]}catch(e){return[]}})();
  raw.forEach((r,i)=>{const b=String(r[1]==null?'':r[1]).trim();if(!r.some(c=>String(c==null?'':c).trim()!==''))return;
@@ -804,7 +809,7 @@ function aRows0(sh){const C=STY[sh],R=S[sh],V=mkVal(sh),merges=[];let last=-1;R.
    list=mb.slice(0,cnt).map((k,x)=>[k,V[i].ten,m?(bs+(x<ex?1:0))+'a6':((!gg||k!=i)?'1a6':gg)])}
   /* dòng in gộp nhiều mã (ghép tên): mã bị gộp có chỗ khác thì dòng đại diện vẫn phải được tô */
   const shown=new Set(list.map(x=>x[0])),hid=[];for(let m=i;m<=last;m++)if((m==i||(PL[m]&&PL[m].abs===i))&&!shown.has(m))hid.push(m);
-  const dx=(sh=='A6'&&list.length>1)?a6Diff(list.map(x=>R[x[0]])):null;list.forEach(([k,tn,gn])=>{let r=R[k];const e=r.e;if(dx&&r.sku&&Object.keys(dx).length)r=Object.assign({},r,{xd:Object.assign({},r.xd,dx)});if(k==i&&hid.some(m=>R[m].xd))r=Object.assign({},r,{xd:Object.assign({},r.xd,...hid.map(m=>R[m].xd))});const rn=rc++,cells=[];
+  const dx=(sh=='A6'&&list.length>1)?a6Diff(list.map(x=>a6R(R,i,x[0]))):null;list.forEach(([k,tn,gn])=>{let r=a6R(R,i,k);const e=r.e;if(dx&&r.sku&&Object.keys(dx).length)r=Object.assign({},r,{xd:Object.assign({},r.xd,dx)});if(dx&&r.sku&&Object.keys(dx).length)r=Object.assign({},r,{xd:Object.assign({},r.xd,dx)});if(k==i&&hid.some(m=>R[m].xd))r=Object.assign({},r,{xd:Object.assign({},r.xd,...hid.map(m=>R[m].xd))});const rn=rc++,cells=[];
   if(!r.sku){close();Object.keys(C.b).forEach(l=>cells.push([LT.indexOf(l)+1,null,sx(C.b[l])]))}
   else{if(!rs)rs=rn;re=rn;const num=x=>(x===''||x==null||isNaN(+x))?0:+x,v={A:5,B:/^\d+$/.test(r.sku)?+r.sku:r.sku,C:e?e.nh||'':null,D:e?tn:(r.err||null),E:null,F:e?e.dvt:null,G:e?(pctOf(e)||num(e.gia)):null,H:e?0:null,I:e?num(e.goc):null,J:e?0:null,K:e?(e.qt||null):null,L:e?e.ad:null,M:gn};
    Object.keys(C.d).forEach(l=>{if(v[l]===undefined&&l!='E'&&l!='N')return;cells.push([LT.indexOf(l)+1,v[l],sx(l=='M'&&sh!='A6'?alI(C.d[l]):rdI(r,l,fmI(e,l,hlI(r,l,C.d[l]))))])})}
