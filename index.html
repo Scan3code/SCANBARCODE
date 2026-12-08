@@ -792,7 +792,7 @@ function aRows0(sh){const C=STY[sh],R=S[sh],V=mkVal(sh),merges=[];let last=-1;R.
   const shown=new Set(list.map(x=>x[0])),hid=[];for(let m=i;m<=last;m++)if((m==i||(PL[m]&&PL[m].abs===i))&&!shown.has(m))hid.push(m);
   list.forEach(([k,tn,gn])=>{let r=R[k];const e=r.e;if(k==i&&hid.some(m=>R[m].xd))r=Object.assign({},r,{xd:Object.assign({},r.xd,...hid.map(m=>R[m].xd))});const rn=rc++,cells=[];
   if(!r.sku){close();Object.keys(C.b).forEach(l=>cells.push([LT.indexOf(l)+1,null,sx(C.b[l])]))}
-  else{if(!rs)rs=rn;re=rn;const num=x=>(x===''||x==null||isNaN(+x))?0:+x,v={A:5,B:/^\d+$/.test(r.sku)?+r.sku:r.sku,C:e?e.nh||'':null,D:e?tn:(r.err||null),E:null,F:e?e.dvt:null,G:e?(pctOf(e)||num(e.gia)):null,H:e?0:null,I:e?num(e.goc):null,J:e?0:null,K:e?(e.qt||0):null,L:e?e.ad:null,M:gn};
+  else{if(!rs)rs=rn;re=rn;const num=x=>(x===''||x==null||isNaN(+x))?0:+x,v={A:5,B:/^\d+$/.test(r.sku)?+r.sku:r.sku,C:e?e.nh||'':null,D:e?tn:(r.err||null),E:null,F:e?e.dvt:null,G:e?(pctOf(e)||num(e.gia)):null,H:e?0:null,I:e?num(e.goc):null,J:e?0:null,K:e?(e.qt||null):null,L:e?e.ad:null,M:gn};
    Object.keys(C.d).forEach(l=>{if(v[l]===undefined&&l!='E'&&l!='N')return;cells.push([LT.indexOf(l)+1,v[l],sx(l=='M'&&sh!='A6'?alI(C.d[l]):fmI(e,l,hlI(r,l,C.d[l])))])})}
   rows.push({r:rn,ht:C.ht,c:cells})})}
  close();return{cols:fitCols(rows,{2:14,3:30,4:80,6:10,11:50,12:45,13:18},{1:4,2:10,3:8,4:12,5:8,6:8,7:11,8:6,9:11,10:6,11:8,12:10,13:10}),rows,merges:sh=='A6'?[]:merges}}
@@ -943,7 +943,7 @@ function bdPrice(it,kind,cS,B){
  const off=.07*cS;return{sI,sD,sU,sO,cS,cD,cU,cO,wI,wD,wU,wO,colW,gap,off,tong:wI+gap+colW,tU:tU+off,tO:tO+off,hP:Math.max(.79*cS,yCot)+off}}
 function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn hiệu: ',n=its.length,cw=rs[0].W-2*pad;let band=0;
  its.forEach((it,k)=>{const r=rs[k];
-  if(o.coSku&&it.sku&&B.sku){const sz=B.sku,w=bdTw(it.sku,sz,BD.FC),h=LH*sz;sh.push(bdTb(S,'Sku',r.X+r.W-w-4,r.Y+r.H-h-1,w+2,h,[bdPara([{t:it.sku,sz,c:BD.XAM}],1)],false));band=Math.max(band,.45*(h+2))}
+  if(o.coSku&&it.sku&&B.sku){const h=LH*B.sku;band=Math.max(band,.45*(h+2))}
   if(o.coNgay&&it.ngay&&B.ngay){const sz=B.ngay,h=LH*sz*bdWrap(it.ngay,sz,BD.FC,false,cw).n;sh.push(bdTb(S,'Ngay',r.X+pad,r.Y+r.H-h-2,cw,h,[bdPara([{t:it.ngay,sz,i:1}],2)],true));band=Math.max(band,h+2)}});
  const top=rs[0].Y+pad,H=rs[0].Y+rs[0].H-pad-band-top,u=its.map(it=>bdPrice(it,kind,1,B)),anyP=u.some(Boolean);
  const hasKm=it=>(kind==2||kind==3)&&it.km;
@@ -973,8 +973,12 @@ function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn
    sh.push(P.pct?bdTb(S,'GiaNguyen',r.X+pad,yy+P.off-.22*P.cS,cw,LH*P.cS,[bdPara([{t:P.sI,sz:P.cS,f:BD.FG}],2)],true):bdTb(S,'GiaNguyen',x0+P.wI-bw,yy+P.off-.22*P.cS,bw,LH*P.cS,[bdPara([{t:P.sI,sz:P.cS,f:BD.FG}],3)],true));
    if(P.sD)sh.push(bdTb(S,'GiaLe',colL,yy+P.off-.22*P.cD,cw2,LH*P.cD,[bdPara([{t:P.sD,sz:P.cD,f:BD.FG,u:1}],1)],true));
    if(P.sU)sh.push(bdTb(S,'Dvt',cx2,yy+P.tU,cw2,LH*P.cU,[bdPara([{t:P.sU,sz:P.cU,b:1}],2)],true));
-   if(P.sO)sh.push(bdTb(S,'GiaCu',cx2,yy+P.tO,cw2,LH*P.cO,[bdPara([{t:P.sO,sz:P.cO,b:1,st:1}],2)],true))}});
+   if(P.sO)sh.push(bdTb(S,'GiaCu',cx2,yy+P.tO,cw2,LH*P.cO,[bdPara([{t:P.sO,sz:P.cO,b:1,st:1}],2)],true));bdSku(S,sh,r,it,B,LH,o,colL+P.colW)}else bdSku(S,sh,r,it,B,LH,o,null)});
  return sh}
+/* mã SKU: góc dưới phải của ô, cách mép một đoạn (như bảng in); nếu đè lên khối giá thì dời sang phải khối giá */
+function bdSku(S,sh,r,it,B,LH,o,pr){if(!(o.coSku&&it.sku&&B.sku))return;const sz=B.sku,w=bdTw(it.sku,sz,BD.FC),h=LH*sz,Wc=r.W>3*r.H?r.W/2:r.W,right=r.X+(r.W+Wc)/2-Math.max(4,.045*Wc);
+ let x=right-w;if(pr!=null&&x<pr+.025*Wc)x=Math.min(pr+.025*Wc,r.X+r.W-w-2);
+ sh.push(bdTb(S,'Sku',x,r.Y+r.H-1.35*h,w+2,h,[bdPara([{t:it.sku,sz,c:BD.XAM}],1)],false))}
 function bdCellX(S,r,it,kind,o){return bdGroup(S,[r],[it],kind,o)}
 function bdBrands(items,i0,m,sep){const seen={},o=[];for(let k=i0;k<i0+m;k++){const b=items[k].ncc.trim(),q=b.toLowerCase();if(b&&!seen[q]){seen[q]=1;o.push(b)}}return o.join(sep)}
 /* A6 = thẻ nhỏ đứng 95 x 148 pt (đúng macro cũ): vùng nội dung y 54 -> 111, ngày ở y 113 */
