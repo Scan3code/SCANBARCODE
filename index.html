@@ -582,8 +582,9 @@ function bar(){const sh=S.tab,b=$('#bar'),fb=$('#fb'),tr=$('#tray'),on=(id,f)=>{
  if(sh=='Sheet3'){FIND=null;if(!F3&&F3KEEP){F3=F3KEEP}F3KEEP=null;document.body.classList.remove('fed');
   b.innerHTML=tb('bc','cols','Cột')+tb('bs','sync','Giá mới')+tb('bp','save','Phiên')+tb('bk','kq','Kiểm bảng','kqb'+(KQ?' on':''))+tb('bx','down','Xem & xuất')+tb('bo','more','Thêm');
   tr.innerHTML=chk.size?selHtml():'';fb.innerHTML=(F3?f3Bar():'')+(KQ?kqMarkRow():'')+(chk.size?actHtml():'')+
-   '<input class="f" id="q3" placeholder="Bắt đầu bằng" value="'+esc(q3)+'"><input class="f" id="q1" placeholder="Chứa: tên / SKU" value="'+esc(q1)+'"><input class="f" id="q2" placeholder="Vendor / nhãn" value="'+esc(q2)+'">';
+   '<span class="clw sr"><input class="f" id="q3" placeholder="Bắt đầu bằng" value="'+esc(q3)+'"><button id="q3c" class="clr" aria-label="Xóa nội dung">✕</button></span><span class="clw sr"><input class="f" id="q1" placeholder="Chứa: tên / SKU" value="'+esc(q1)+'"><button id="q1c" class="clr" aria-label="Xóa nội dung">✕</button></span><span class="clw sr"><input class="f" id="q2" placeholder="Vendor / nhãn" value="'+esc(q2)+'"><button id="q2c" class="clr" aria-label="Xóa nội dung">✕</button></span>';
   on('bk',kqPop);if(KQ)kqBind();$('#q1').oninput=e=>{q1=e.target.value;if(KP){KP.p=0;KP.keep=null;KP.go=1}list(1)};$('#q2').oninput=e=>{q2=e.target.value;if(KP){KP.p=0;KP.keep=null;KP.go=1}list(1)};$('#q3').oninput=e=>{q3=e.target.value;if(KQ&&!KP&&KQ.t!='tick'&&kqQuick(false))return;if(KP){KP.p=0;KP.keep=null;KP.go=1}list(1)};$('#q3').onkeydown=e=>{if(e.key=='Enter'&&KQ&&!KP&&KQ.t!='tick'){e.preventDefault();kqQuick(true)}};
+  ['q1','q2','q3'].forEach(id=>{const e=$('#'+id),c=$('#'+id+'c'),sh=()=>{c.style.display=e.value?'block':'none'};sh();e.addEventListener('input',sh);c.onmousedown=ev=>ev.preventDefault();c.onclick=()=>{e.value='';e.dispatchEvent(new Event('input'))}});
   ['q1','q2','q3'].forEach(id=>{const e=$('#'+id);e.onfocus=()=>document.body.classList.add('ed');e.onblur=()=>setTimeout(()=>{const a=document.activeElement;if(!a||!/^q[123]$/.test(a.id))document.body.classList.remove('ed')},150)});
   if(chk.size){on('gp',()=>{LS.gap=LS.gap?'':'1';$('#gp').classList.toggle('on1',!!LS.gap);msg(LS.gap?'Đẩy sẽ cách 1 dòng trống (cụm mới)':'Đẩy sẽ nối đuôi dòng cuối')});
    on('cl',()=>{chk.clear();list()});on('bi',insPop);on('tp',selPop);trayBind();fb.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>push(x.dataset.p))}
@@ -811,7 +812,7 @@ function aRows0(sh){const C=STY[sh],R=S[sh],V=mkVal(sh),merges=[];let last=-1;R.
   const shown=new Set(list.map(x=>x[0])),hid=[];for(let m=i;m<=last;m++)if((m==i||(PL[m]&&PL[m].abs===i))&&!shown.has(m))hid.push(m);
   const dx=(sh=='A6'&&list.length>1)?a6Diff(list.map(x=>a6R(R,i,x[0]))):null;list.forEach(([k,tn,gn])=>{let r=a6R(R,i,k);const e=r.e;if(dx&&r.sku&&Object.keys(dx).length)r=Object.assign({},r,{xd:Object.assign({},r.xd,dx)});if(dx&&r.sku&&Object.keys(dx).length)r=Object.assign({},r,{xd:Object.assign({},r.xd,dx)});if(k==i&&hid.some(m=>R[m].xd))r=Object.assign({},r,{xd:Object.assign({},r.xd,...hid.map(m=>R[m].xd))});const rn=rc++,cells=[];
   if(!r.sku){close();Object.keys(C.b).forEach(l=>cells.push([LT.indexOf(l)+1,null,sx(C.b[l])]))}
-  else{if(!rs)rs=rn;re=rn;const num=x=>(x===''||x==null||isNaN(+x))?0:+x,v={A:5,B:/^\d+$/.test(r.sku)?+r.sku:r.sku,C:e?e.nh||'':null,D:e?tn:(r.err||null),E:null,F:e?e.dvt:null,G:e?(pctOf(e)||num(e.gia)):null,H:e?0:null,I:e?num(e.goc):null,J:e?0:null,K:e?(e.qt||null):null,L:e?e.ad:null,M:gn};
+  else{if(!rs)rs=rn;re=rn;const num=x=>(x===''||x==null||isNaN(+x))?0:+x,v={A:5,B:/^\d+$/.test(r.sku)?+r.sku:r.sku,C:e?e.nh||'':null,D:e?(pctOf(e)?dptCut(tn):tn):(r.err||null),E:null,F:e?e.dvt:null,G:e?(pctOf(e)||num(e.gia)):null,H:e?0:null,I:e?num(e.goc):null,J:e?0:null,K:e?(e.qt||null):null,L:e?e.ad:null,M:gn};
    Object.keys(C.d).forEach(l=>{if(v[l]===undefined&&l!='E'&&l!='N')return;cells.push([LT.indexOf(l)+1,v[l],sx(l=='M'&&sh!='A6'?alI(C.d[l]):rdI(r,l,fmI(e,l,hlI(r,l,C.d[l]))))])})}
   rows.push({r:rn,ht:C.ht,c:cells})})}
  close();return{cols:fitCols(rows,{2:14,3:30,4:80,6:10,11:50,12:45,13:18},{1:4,2:10,3:8,4:12,5:8,6:8,7:11,8:6,9:11,10:6,11:8,12:10,13:10}),rows,merges:sh=='A6'?[]:merges}}
@@ -1166,6 +1167,36 @@ function exportBoards(){if(xMissing(xPlanAll()))return xAsk();if(LS.xfmt!='pdf')
  catch(e){msg('Lỗi xuất bảng: '+e)}}
 /* Xuất bảng: mỗi tab A3 / A4 / A6 có bảng thì ra 1 file PowerPoint đúng khổ giấy */
 let XNHAN=LS.xnhan!=='0';
+/* ===== BẢN MỚI (đặt SAU bản cũ nên thay thế bản cũ): font Carlito/Anton tải từ jsDelivr, PDF có 3 mục A3/A4/A6, bỏ Dept ở bảng % ===== */
+function dptCut(s){return String(s==null?'':s).replace(/\(?\s*dept\s*[:.]?\s*\d{2,3}(?:\s*[-\/]\s*\d{1,3})*(?:\s*(?:&|,|;|và|va)\s*\d{2,3}(?:\s*[-\/]\s*\d{1,3})*)*\s*\)?/ig,' ').replace(/\(\s*\)/g,' ').replace(/\s+/g,' ').replace(/^[\s\-–:,&]+|[\s\-–:,&]+$/g,'').trim()}
+function bdFamily(f){return f=='Impact'?'Impact,Anton,sans-serif':'Calibri,Carlito,Arial,sans-serif'}
+const BDF=['https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/400.css','https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/700.css','https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/400-italic.css','https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/700-italic.css','https://cdn.jsdelivr.net/npm/@fontsource/anton@5/400.css'];
+async function bdLoadFonts(){try{await Promise.all(BDF.map((u,i)=>{let l=document.getElementById('bdf'+i);if(l)return l.p;l=document.createElement('link');l.id='bdf'+i;l.rel='stylesheet';l.href=u;l.p=new Promise(r=>{l.onload=r;l.onerror=r;setTimeout(r,9000)});document.head.appendChild(l);return l.p}));
+ const sm=['Aaá Ắắ Ệệ Ưư Đđ 0123456789.%','ĂăÂâÊêÔôƠơ ạảãấầẩẫậ ếềểễệ ốồổỗộ ớờởỡợ ứừửữự'];
+ await Promise.race([Promise.all(['400 20px Carlito','700 20px Carlito','italic 400 20px Carlito','italic 700 20px Carlito','400 20px Anton'].flatMap(f=>sm.map(t=>document.fonts.load(f,t)))),new Promise(r=>setTimeout(r,10000))])}catch(e){}
+ return[...document.fonts].some(f=>/Carlito/.test(f.family)&&f.status=='loaded')}
+function bdPdfFile(pg,secs){const enc=new TextEncoder(),parts=[],off=[];let len=0;const add=b=>{if(typeof b=='string')b=enc.encode(b);parts.push(b);len+=b.length},obj=(n,s)=>{off[n]=len;add(n+' 0 obj\n'+s+'\nendobj\n')};
+ secs=secs||[];add('%PDF-1.4\n');const N=pg.length,S=secs.length,R=3*N+3,f=v=>v.toFixed(2);
+ obj(1,'<</Type/Catalog/Pages 2 0 R'+(S?'/Outlines '+R+' 0 R/PageMode/UseOutlines':'')+'>>');obj(2,'<</Type/Pages/Kids['+pg.map((_,k)=>(3+3*k)+' 0 R').join(' ')+']/Count '+N+'>>');
+ pg.forEach((p,k)=>{const a=3+3*k,cs='q '+f(p.pw)+' 0 0 '+f(p.ph)+' 0 0 cm /Im0 Do Q';obj(a,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+f(p.pw)+' '+f(p.ph)+']/Resources<</XObject<</Im0 '+(a+2)+' 0 R>>>>/Contents '+(a+1)+' 0 R>>');obj(a+1,'<</Length '+cs.length+'>>\nstream\n'+cs+'\nendstream');
+  off[a+2]=len;add((a+2)+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+p.w+'/Height '+p.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+p.jpg.length+'>>\nstream\n');add(p.jpg);add('\nendstream\nendobj\n')});
+ if(S){obj(R,'<</Type/Outlines/First '+(R+1)+' 0 R/Last '+(R+S)+' 0 R/Count '+S+'>>');secs.forEach((s,i)=>obj(R+1+i,'<</Title('+s.t+')/Parent '+R+' 0 R'+(i?'/Prev '+(R+i)+' 0 R':'')+(i<S-1?'/Next '+(R+2+i)+' 0 R':'')+'/Dest['+(3+3*s.pg)+' 0 R/Fit]>>'))}
+ const T=R+(S?S+1:0),xr=len;let x='xref\n0 '+T+'\n0000000000 65535 f \n';for(let i=1;i<T;i++)x+=String(off[i]).padStart(10,'0')+' 00000 n \n';add(x+'trailer\n<</Size '+T+'/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
+async function bdMakePdf(L,nm){const bt=$('#xpdf'),st=$('#xpdfs');if(bt)bt.disabled=true;const tot=L.reduce((a,x)=>a+x.n,0),S=200/72,pg=[],secs=[],cache=new Map();let k=0,fok=true;
+ try{if(st)st.textContent='Đang nạp font…';fok=await bdLoadFonts();
+  for(const x of L){secs.push({t:x.sh+' - '+x.n+' trang',pg:pg.length});for(const xml of x.r.slides){k++;if(st)st.textContent='Đang tạo trang '+k+'/'+tot+' …';await new Promise(r=>setTimeout(r,0));
+   const key=x.sh+'|'+xml;let p=cache.get(key);if(!p){const cv=bdSlideCanvas(xml,x.r.W,x.r.H,S),u=atob(cv.toDataURL('image/jpeg',.92).split(',')[1]),jpg=new Uint8Array(u.length);for(let i=0;i<u.length;i++)jpg[i]=u.charCodeAt(i);p={w:cv.width,h:cv.height,pw:x.r.W,ph:x.r.H,jpg};cache.set(key,p);cv.width=cv.height=1}
+   pg.push(p)}}
+  const b=bdPdfFile(pg,secs),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm+'.pdf';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},8000);
+  if(st)st.textContent='Xong: '+tot+' trang · '+(b.size/1048576).toFixed(1)+' MB'+(fok?'':' · ⚠ chưa tải được font Carlito (cần mạng) nên chữ có thể lệch, bật mạng rồi tải lại')}
+ catch(e){if(st)st.textContent='Lỗi tạo PDF: '+e}
+ if(bt)bt.disabled=false}
+function exportBoards(){if(xMissing(xPlanAll()))return xAsk();if(LS.xfmt!='pdf')return exportBoardsPpt();
+ try{const L=[];['A3','A4','A6'].forEach(sh=>{const r=bdPptx(sh,aRows(sh).rows,zip);if(r)L.push({sh,n:r.n,r})});
+  if(!L.length)return msg('Chưa có bảng nào để xuất (cần dòng có SKU và giá)');
+  let q=1;const tot=L.reduce((a,x)=>a+x.n,0),nm=xlName().replace(/\.xlsx$/,''),rg=L.map(x=>{const a=q;q+=x.n;return'<b>'+x.sh+'</b>: trang '+a+(x.n>1?'–'+(q-1):'')}).join(' · ');
+  pop('Xuất bảng',bdFmtSel()+'<label class="xmn" style="display:block"><input type="checkbox" id="xnh"'+(XNHAN?' checked':'')+'> Nhân sẵn số tờ (số trước a3/a4/a6) để in đúng số giấy</label><div class="xmn">1 file PDF gồm '+L.length+' phần: '+rg+'.<br>Mở file có sẵn mục đánh dấu '+L.map(x=>x.sh).join(' / ')+' để nhảy nhanh. In khổ nào thì chọn đúng dải trang của khổ đó.</div><button id="xpdf" style="width:100%;padding:12px;font-weight:700">⬇ Tải file PDF ('+tot+' trang)</button><div class="xmn" id="xpdfs"></div>',p=>{bdFmtBind(p);$('#xnh').onchange=e=>{XNHAN=e.target.checked;LS.xnhan=XNHAN?'1':'0';exportBoards()};$('#xpdf').onclick=()=>bdMakePdf(L,nm)})}
+ catch(e){msg('Lỗi xuất bảng: '+e)}}
 function exportBoardsPpt(){if(xMissing(xPlanAll()))return xAsk();
  try{const L=[];['A3','A4','A6'].forEach(sh=>{const r=bdPptx(sh,aRows(sh).rows,zip);if(r)L.push({sh,n:r.n,r,b:new Blob([r.blob],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'})})});
   if(!L.length)return msg('Chưa có bảng nào để xuất (cần dòng có SKU và giá)');
@@ -1343,7 +1374,7 @@ function openSess(x){popItems(esc(x.name),[['Mở phiên này (thay bảng hiệ
 const FK=['sku','nh','ten','dvt','gia','goc','qt','ad','g'],FN={sku:'SKU',nh:'Nhãn',ten:'Tên hàng',dvt:'Quy cách',gia:'Giá bán',goc:'Giá gốc',qt:'Quà tặng',ad:'Áp dụng',g:'Ghi chú'};
 let CF={},FIND=null,SL=null,VV=[],ED=null,CR=null,FL=null,UN=(()=>{try{return JSON.parse(LS.un||'{}')}catch(e){return{}}})(),lastTap=[0,-1,-1],pf=0;
 const M=$('#main');
-function mkVal(sh){const R=S[sh],P=(resolveWaves(R),plan(R,sh)),G=grp(R,sh,P);PL=P;GL=G;return R.map((r,i)=>{const e=r.e||{},p=P[i]||{},ab=p.abs!==undefined;return{sku:r.sku,nh:bn(e)||e.nh||'',ten:e.ten?(p.name||e.ten)+(r.tm||ab?'':G[i].t||''):'',dvt:e.dvt,gia:pctOf(e)||fm(e.gia),goc:fm(e.goc),qt:e.qt,ad:e.ad,g:!r.sku?'':r.err||(r.g!==undefined?r.g:sh=='A6'?(p.name?p.n+'a6':r.n):ab?'↳ đã ghép vào dòng '+(p.abs+1):G[i].g||'')}})}
+function mkVal(sh){const R=S[sh],P=(resolveWaves(R),plan(R,sh)),G=grp(R,sh,P);PL=P;GL=G;return R.map((r,i)=>{const e=r.e||{},p=P[i]||{},ab=p.abs!==undefined;return{sku:r.sku,nh:bn(e)||e.nh||'',ten:e.ten?(pctOf(e)?dptCut(p.name||e.ten):(p.name||e.ten))+(r.tm||ab?'':G[i].t||''):'',dvt:e.dvt,gia:pctOf(e)||fm(e.gia),goc:fm(e.goc),qt:e.qt,ad:e.ad,g:!r.sku?'':r.err||(r.g!==undefined?r.g:sh=='A6'?(p.name?p.n+'a6':r.n):ab?'↳ đã ghép vào dòng '+(p.abs+1):G[i].g||'')}})}
 function setF(sh,i,f,v){const r=S[sh][i];v=v==null?'':String(v);
  if(f=='sku')return fill(sh,i,v);
  if(f=='g'){if(sh=='A6')r.n=v;r.g=v;r.err='';return 0}
