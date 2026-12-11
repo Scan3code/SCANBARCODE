@@ -3029,6 +3029,74 @@ if(pe)new MutationObserver(()=>{const p=open();if(!p)return;const sh=Q('.sh',p);
  h.innerHTML=kd=='ins'?'<b>Phím:</b> gõ để tìm · ↑↓ chọn dòng · <b>Enter</b> chọn dòng, Enter lần nữa để chèn · <b>Tab</b> đổi phía trên / dưới · Esc đóng':'<b>Phím:</b> ↑↓ chọn · <b>Enter</b> xác nhận · số hoặc phím 3 4 6 chọn nhanh · Esc đóng';
  sh.appendChild(h);if(kd=='ins'){const q=Q('#ir',p);if(q)setTimeout(()=>q.focus(),30)}}).observe(pe,{childList:true,attributes:true,attributeFilter:['style']});
 })();
+/* ===== Giao diện máy tính: thanh gợi ý phím, hướng dẫn 3 bước, phím hiện trên nút · Điện thoại: nhấn giữ →A3 / →A4 để đặt tên cụm ===== */
+(()=>{
+const Q=(s,r)=>(r||document).querySelector(s);
+let fine=false;try{fine=matchMedia('(hover:hover) and (pointer:fine)').matches}catch(e){}
+/* ---------- ĐIỆN THOẠI: nhấn giữ →A3 / →A4 (đẩy + đặt tên cụm), nhấn giữ nhãn tên cụm (đổi tên). Chạm ngắn vẫn như cũ ---------- */
+const lpT=t=>t&&t.closest&&t.closest('#fb [data-p="A3"],#fb [data-p="A4"],#row2 [data-p="A3"],#row2 [data-p="A4"],#main tr.cnr');
+let LP=null,LPOK=0,LT=0,SYN=0,LPL=null;
+const fireLP=b=>{SYN=1;try{b.dispatchEvent(new PointerEvent('click',{bubbles:true,cancelable:true,shiftKey:true,pointerType:'mouse',view:window}))}finally{SYN=0}};
+const lpClr=()=>{if(LP){clearTimeout(LP.t);LP=null}};
+document.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')return;LT=Date.now();const b=lpT(e.target);if(!b)return;lpClr();const x=e.clientX,y=e.clientY;
+ LP={x,y,t:setTimeout(()=>{LP=null;LPOK=Date.now();
+  if(!b.matches('tr.cnr')&&!chk.size){msg('Tick mã trước, rồi nhấn giữ →'+b.dataset.p+' để đẩy và đặt tên cụm');return}
+  try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}
+  if(b.matches('tr.cnr')){LPL=b;return}
+  fireLP(b)},520)}},true);
+document.addEventListener('pointermove',e=>{if(LP&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpClr()},true);
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{lpClr();if(LPL){const b=LPL;LPL=null;setTimeout(()=>fireLP(b),60)}},true));  /* nhãn tên cụm: mở hộp đổi tên SAU khi nhấc tay, để cái chạm cuối không đóng hộp */
+window.addEventListener('click',e=>{if(SYN||!e.isTrusted)return;if(LPOK&&Date.now()-LPOK<1200&&lpT(e.target)){e.preventDefault();e.stopImmediatePropagation();LPOK=0}},true);
+document.addEventListener('contextmenu',e=>{if(lpT(e.target)&&Date.now()-LT<3000)e.preventDefault()},true);
+const ls=document.createElement('style');ls.textContent='@media (hover:none){#fb [data-p],#row2 [data-p],#main tr.cnr{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}';document.head.appendChild(ls);
+if(!fine)return;
+/* ---------- MÁY TÍNH ---------- */
+const st=document.createElement('style');
+st.textContent='#dkb{display:flex;align-items:center;gap:7px;flex:none;padding:6px 12px;min-height:38px;background:var(--acs,#e3f1ec);border-top:1px solid var(--bd,#c9d2cd);font-size:12.5px;color:#42504a;overflow:hidden;white-space:nowrap}'
+ +'#dkb .st{flex:none;font-weight:700;color:var(--ac,#1d6f5a);background:#fff;border:1px solid var(--bd,#c9d2cd);border-radius:999px;padding:3px 12px}#dkb .st.on{background:var(--ac,#1d6f5a);color:#fff;border-color:var(--ac,#1d6f5a)}'
+ +'#dkb .k{display:inline-flex;align-items:center;gap:5px;flex:none}#dkb .k+.k{margin-left:6px}#dkb .sp{flex:1}'
+ +'.dkc,#dkb kbd,.dkq kbd{display:inline-block;min-width:20px;text-align:center;font:600 11.5px/18px inherit;padding:0 6px;border:1px solid #9aa8a1;border-bottom-width:2px;border-radius:5px;background:#fff;color:#2b3a34}'
+ +'#dkb button{flex:none;font-size:12px;padding:4px 10px;border-radius:8px;background:#fff;color:var(--ac,#1d6f5a);border:1px solid var(--bd,#c9d2cd);cursor:pointer;font-weight:600}#dkb button:hover{background:var(--acs,#e3f1ec)}'
+ +'#row2 button.pri[data-p]::after,#fb button.pri[data-p]::after,#row2 #gp::after,#row2 #bi::after{display:inline-block;min-width:18px;margin-left:8px;padding:0 5px;font:600 11px/17px inherit;border-radius:5px;vertical-align:1px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16)}'
+ +'#row2 #gp::after,#row2 #bi::after{border-color:#9aa8a1;background:#fff;color:#2b3a34}'
+ +'#row2 [data-p="A3"]::after{content:"3"}#row2 [data-p="A4"]::after{content:"4"}#row2 [data-p="A6"]::after{content:"6"}#row2 #gp::after{content:"G"}#row2 #bi::after{content:"C"}'
+ +'#pop .sh.kbx button[data-j]{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px;font-weight:700;padding:13px 16px;margin:7px 0;text-align:left}#pop .sh.kbx button[data-j] small{font-weight:600;font-size:12px;color:var(--mut,#6b7772);background:var(--acs,#e3f1ec);border-radius:999px;padding:2px 10px}#pop .sh.kbx button.kbf small{background:#fff}'
+ +'.dkh table{table-layout:auto}.dkh td:first-child{width:1%}.dkh td:last-child{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}'
+ +'.dkq{margin:2px 0 12px;padding:12px 14px;border-radius:12px;background:var(--acs,#e3f1ec);border-left:5px solid var(--ac,#1d6f5a)}.dkq .dkt{font-weight:800;font-size:15px;color:var(--ac,#1d6f5a);margin-bottom:8px}'
+ +'.dkq ol{list-style:none;margin:0;padding:0}.dkq li{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:13.5px;line-height:1.6}.dkq .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ac,#1d6f5a);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}.dkq .dkn{margin-top:10px;padding-top:8px;border-top:1px dashed var(--bd,#c9d2cd);font-size:12.5px;color:#42504a;line-height:1.7}';
+document.head.appendChild(st);
+const K=a=>'<span class="k">'+a[0].split('+').map(x=>'<kbd>'+x+'</kbd>').join('+')+' '+a[1]+'</span>';
+let bar=null,SIG='',off=false;try{off=localStorage.getItem('dkb')=='0'}catch(e){}
+const setOff=v=>{off=v;try{localStorage.setItem('dkb',v?'0':'1')}catch(e){}SIG='';tick()};
+function build(){const tab=S.tab,n=chk.size,sel=(window.__deskSel&&window.__deskSel().length)||0;let badge='',on=0,ks=[];
+ if(typeof KQ!='undefined'&&KQ&&tab=='Sheet3'){badge='Kiểm bảng';ks=[['3 4 6 T','Chọn kiểu đánh dấu'],['Space','Đánh dấu dòng'],['Enter','Lật trang'],['← →','Trang trước / sau']]}
+ else if(tab=='Sheet3'){
+  if(n){badge='✓ Đã tick '+n+' mã';on=1;ks=[['Enter','Đẩy sang A3 / A4 / A6'],['Shift+Enter','Đẩy và đặt tên cụm'],['C','Chèn cụm'],['Esc','Bỏ tick']]}
+  else if(sel>1){badge='Đang chọn '+sel+' dòng';ks=[['Space','Tick cả vùng'],['Enter','Đẩy luôn'],['Esc','Bỏ chọn']]}
+  else if(sel==1){badge='Đang trỏ 1 dòng';ks=[['Space','Tick dòng này'],['↑ ↓','Đổi dòng'],['Shift+↓','Chọn nhiều dòng'],['/','Tìm']]}
+  else{badge='Sheet3';ks=[['↑ ↓','Chọn dòng'],['Space','Tick'],['Enter','Đẩy sang A3 / A4 / A6'],['C','Chèn cụm'],['/','Tìm']]}}
+ else{badge=tab;ks=[['Tab','Ô kế'],['Enter','Xuống dòng'],['F2','Sửa ô'],['Ctrl+Z','Hoàn tác'],['Alt+N','Đặt tên cụm'],['Alt+1','Về Sheet3']]}
+ return{badge,on,ks}}
+function tick(){const fb=Q('#fb');if(!fb)return;
+ if(!bar){bar=document.createElement('div');bar.id='dkb';fb.parentNode.insertBefore(bar,fb);
+  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a=='help')document.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true}));else if(b.dataset.a=='off')setOff(true);else if(b.dataset.a=='on')setOff(false)})}
+ const b=build(),sig=[b.badge,off,S.tab].join('|');
+ if(sig!=SIG){SIG=sig;bar.innerHTML=off?'<span class="st">⌨ Phím tắt</span><span class="sp"></span><button data-a="on">Hiện gợi ý phím</button>'
+  :'<span class="st'+(b.on?' on':'')+'">'+b.badge+'</span>'+b.ks.map(K).join('')+'<span class="sp"></span><button data-a="help">? Hướng dẫn</button><button data-a="off" title="Thu gọn thanh gợi ý">Thu gọn</button>'}
+ const T={A3:'Đẩy sang A3 (phím 3). Giữ Shift khi bấm = đẩy và đặt tên cụm',A4:'Đẩy sang A4 (phím 4). Giữ Shift khi bấm = đẩy và đặt tên cụm',A6:'Đẩy sang A6 (phím 6)'};
+ document.querySelectorAll('#row2 [data-p]').forEach(x=>{if(!x.title)x.title=T[x.dataset.p]||''});
+ const g=Q('#row2 #gp');if(g&&!g.title)g.title='Bật / tắt Cách dòng (phím G)';const c=Q('#row2 #bi');if(c&&!c.title)c.title='Chèn cụm vào A3 / A4 (phím C)'}
+setInterval(tick,300);setTimeout(tick,200);
+/* hộp chọn: nút to, rõ; hướng dẫn: thêm khung "Dùng nhanh · 3 bước" ở đầu */
+const pe=Q('#pop');
+if(pe)new MutationObserver(()=>{if(pe.style.display!='block')return;const sh=Q('.sh',pe);if(!sh)return;
+ if(sh.querySelector('button[data-j]')&&!sh.querySelector('input,textarea,select'))sh.classList.add('kbx');
+ const d=Q('.dkh',sh);if(d&&!d.querySelector('.dkq'))d.insertAdjacentHTML('afterbegin','<div class="dkq"><div class="dkt">Dùng nhanh · 3 bước</div><ol>'
+  +'<li><span class="n">1</span><div><b>Chọn mã</b>: bấm vào dòng (hoặc <kbd>↑</kbd><kbd>↓</kbd>), rồi bấm <kbd>Space</kbd> để tick. Kéo chuột ở ô tick bên trái để tick nhiều dòng một lần.</div></li>'
+  +'<li><span class="n">2</span><div><b>Đẩy sang bảng</b>: bấm <kbd>Enter</kbd> rồi chọn A3 / A4 / A6 (hoặc bấm luôn <kbd>3</kbd> <kbd>4</kbd> <kbd>6</kbd>). Muốn đặt tên cụm: <kbd>Shift</kbd>+<kbd>Enter</kbd>.</div></li>'
+  +'<li><span class="n">3</span><div><b>Chèn vào cụm có sẵn</b>: bấm <kbd>C</kbd>, chọn A3 hoặc A4, gõ để tìm dòng, <kbd>Enter</kbd> để chọn, <kbd>Enter</kbd> lần nữa để chèn.</div></li></ol>'
+  +'<div class="dkn">Lỡ tay: <kbd>Ctrl</kbd>+<kbd>Z</kbd> hoàn tác. Quên phím: bấm <kbd>?</kbd> bất cứ lúc nào. Thanh phía dưới luôn hiện các phím dùng được ngay lúc này.</div></div>')}).observe(pe,{childList:true,attributes:true,attributeFilter:['style']});
+})();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const V='20261201a';let fresh=true;try{fresh=LS.appv===V;if(!fresh){LS.appv=V;fresh=LS.appv!==V}}catch(e){}
  if(!fresh)navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):0).catch(()=>{}).then(()=>location.reload());
  else navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
