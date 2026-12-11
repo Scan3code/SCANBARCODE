@@ -748,8 +748,8 @@ function xMark(out){const T=[];let cur=null;out.forEach((r,i)=>{if(!r.sku){cur=n
  G.forEach(L=>{if(L.length<2)return;const by=new Map();L.forEach(n=>T[n].forEach(i=>{const k=String(out[i].sku).trim();if(!by.has(k))by.set(k,[]);by.get(k).push({n,i})}));
   by.forEach(A=>{const d={};if(new Set(A.map(a=>a.n)).size<L.length)d.sku=1;['gia','goc','qt','ad'].forEach(f=>{if(new Set(A.map(a=>xVal(out[a.i],f))).size>1)d[f]=1});
    if(Object.keys(d).length)A.forEach(a=>{out[a.i]=Object.assign({},out[a.i],{xd:d})})})})}
-function xPlan0(sh){const R=S[sh];resolveWaves(R);const T=TODAY(),out=[],qs=[],notes=[];let i=0,split=0,changed=0;
- while(i<R.length){if(!R[i].sku){out.push(R[i]);i++;continue}let j=i;while(j<R.length&&R[j].sku)j++;const run=R.slice(i,j),at0=i;i=j;
+function xPlan0(sh){const R=S[sh];resolveWaves(R);const T=TODAY(),out=[],qs=[],notes=[];let i=0,split=0,changed=0;const A6M=sh=='A6'?(m=>{clusters(R,'A6',true).forEach((c,n)=>c.ix.forEach(k=>{m[k]=n}));return m})({}):null;
+ while(i<R.length){if(!R[i].sku){out.push(R[i]);i++;continue}let j=i;while(j<R.length&&R[j].sku)j++;if(A6M){let e=i+1;while(e<j&&A6M[i]!==undefined&&A6M[e]===A6M[i])e++;j=e}const run=R.slice(i,j),at0=i;i=j;
   const keep=()=>run.forEach(r=>out.push(Object.assign({},r,{wl:1})));
   if(run.length<2){keep();continue}
   const tabQ=[],raw=run.map(r=>{const o={},C=xCands(r,o);if(o.q&&!qs.some(x=>x.key==o.q.key)&&!tabQ.some(x=>x.key==o.q.key))tabQ.push(o.q);return C}),cands=run.map((r,k)=>xPick(r.sku,raw[k]));if(!cands.some(Boolean)){keep();continue}
