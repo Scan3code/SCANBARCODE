@@ -195,7 +195,7 @@ td.fh{background:#fff3c4!important;color:#1c1f1d!important;box-shadow:inset 0 0 
 .tchips button{flex:none;padding:3px 9px;font-size:12px;border-radius:999px;background:var(--acs);color:var(--ac);border-color:var(--ac);font-weight:600}
 #row2{display:flex;flex-direction:row;align-items:stretch;gap:5px;overflow:visible;justify-content:stretch;flex-wrap:nowrap}
 #row2 button{flex:1;min-width:0;padding:8px 2px;font-size:13px;font-weight:600}#row2 #bi{flex:1.5;background:var(--acs);color:var(--ac);border-color:var(--ac)}
-tr.r3 td:nth-child(-n+2){touch-action:none}
+tr.r3 td:nth-child(-n+2){touch-action:none}#main tr.r3{cursor:pointer}
 .tb.kqb.on{color:var(--ac)}.kb{font-style:normal;font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;margin-left:4px;color:#fff;vertical-align:1px}.kb.A3{background:#1f8a5b}.kb.A4{background:#d9822b}.kb.A6{background:#7b5ea7}.kb.q{background:#546e7a}.row3{display:flex;gap:5px;align-items:stretch;width:100%}.row3 .row3 button{flex:1;min-width:0;padding:8px 2px;font-size:13px;font-weight:700}.row3 .mA3{color:#1f8a5b;border-color:#1f8a5b}.row3 .mA4{color:#d9822b;border-color:#d9822b}.row3 .mA6{color:#7b5ea7;border-color:#7b5ea7}tr.r3.k6:not(.s) td{background:rgba(123,94,167,.30)!important}tr.r3.k4:not(.s) td{background:rgba(217,130,43,.32)!important}tr.r3.k3:not(.s) td{background:rgba(31,138,91,.28)!important}
 tr.r3.k6 td:nth-child(2){box-shadow:inset 5px 0 0 #7b5ea7}tr.r3.k4 td:nth-child(2){box-shadow:inset 5px 0 0 #d9822b}tr.r3.k3 td:nth-child(2){box-shadow:inset 5px 0 0 #1f8a5b}
 .vds{font-size:13px;color:var(--mut);margin:0 0 8px;padding:8px 11px;background:var(--acs);border-radius:10px}.vds b{color:var(--ac)}#pop input.vdq{width:100%;box-sizing:border-box;margin-bottom:2px;padding:10px 12px;border-radius:11px}#pop .vdl{border:0;max-height:40vh;padding:0 1px}.vh{position:sticky;top:0;z-index:1;font-size:11.5px;font-weight:700;letter-spacing:.2px;color:var(--mut);padding:9px 4px 5px;background:var(--bg)}.vr{position:relative;display:flex;align-items:center;gap:11px;padding:10px 12px;margin:0 0 6px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);transition:background .15s,border-color .15s}.vr.on{background:var(--acs);border-color:var(--ac)}.vr input{position:absolute;opacity:0;pointer-events:none}.vk{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--bd2);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;line-height:1;color:transparent;transition:all .15s}.vr input:checked+.vk{background:var(--ac);border-color:var(--ac);color:#fff}.vr input:checked+.vk::after{content:'✓'}.vt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.vt b{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vt small{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vr em{flex:none;font-style:normal;font-size:11.5px;font-weight:600;color:var(--ac);background:var(--acs);padding:3px 9px;border-radius:999px}.vr.on em{background:var(--bg)}.ch.kvw{background:var(--acs);color:var(--ac);font-weight:700}.ch.kvw.on{box-shadow:inset 0 0 0 2px var(--ac)}.ch.kc{font-weight:700}.ch.kc.on{box-shadow:inset 0 0 0 2px currentColor}.ch.c0{background:var(--card,#fff);color:#555;border:1px dashed #999}.ch.c6{background:rgba(123,94,167,.28);color:#7b5ea7}.ch.c4{background:rgba(217,130,43,.30);color:#c06a10}.ch.c3{background:rgba(31,138,91,.26);color:#1f8a5b}
@@ -898,7 +898,7 @@ function showPreview(){const el=$('#pv'),names=['A3','A4','A6','Sheet3'];if(!nam
 /* ===== XUẤT BẢNG POWERPOINT (theo đúng các bảng trong file Excel: dòng trống = ngắt bảng) =====
    Mỗi tab A3 / A4 / A6 = 1 file .pptx đúng khổ giấy. Bảng 1-4 dòng = 1-4 ô, từ 5 dòng = bảng liệt kê (tối đa 10 dòng / slide).
    Tab A6: mỗi dòng 1 slide. Số đo chữ là ước lượng (không có Calibri / Impact trong trình duyệt điện thoại), mở ở máy tính nếu cần chỉnh. */
-const BD={FC:'Calibri',FG:'Impact',NCC:26,NCCG:32,TEN:40,GIA:210,TLE:.54,TDVT:.185,TCU:.2,KM:32,NGAY:22,SKU:9,
+const BD={FC:'Calibri',FG:'Impact',NCC:26,NCCG:32,TEN:40,GIA:210,TLE:.54,TDVT:.23,TCU:.22,KM:32,NGAY:22,SKU:9,
  F:{1:1,2:.8,'3A':.62,'3B':.55,4:.55},YT:120,YB:495,YN:500,DO:'DF0029',XAM:'595959',DEN:'000000',SKU_ON:true,SKU_LK:false,LK_MAX:10,LK_FROM:5,
  SIZE:{A3:[1190.55,841.89],A4:[780,540],A6:[95,148]}};
 const bdE=v=>Math.round(v*12700),bdX=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
@@ -962,8 +962,8 @@ function bdPrice(it,kind,cS,B){
  if(it.pc){const sI=it.pc,wI=bdTw(sI,cS,BD.FG),off=.07*cS;return{sI,sD:'',sU:'',sO:'',cS,cD:0,cU:0,cO:0,wI,wD:0,wU:0,wO:0,colW:0,gap:0,off,tong:wI,tU:off,tO:off,hP:.79*cS+off,pct:1}}
  const[lon,cu]=bdGia(it,kind);if(!(lon>0))return null;const[sI,sD]=bdTach(lon),cD=cS*B.tle,cU=cS*B.tdvt,cO=cS*B.tcu,
  sU=it.dvt?'đ/'+it.dvt:'đ',sO=cu>0?bdCham(cu)+'đ':'',wI=bdTw(sI,cS,BD.FG),wD=sD?bdTw(sD,cD,BD.FG):0,wU=bdTw(sU,cU,'Tahoma',true),wO=sO?bdTw(sO,cO,BD.FG):0,
- colW=Math.max(wD,wU,wO),gap=cS*.03;let yCot=sD?.9*cD:0;const tU=yCot-.1*cU+.085*cS;yCot=tU+1.0*cU;let tO=0;if(sO){tO=yCot-.04*cO+.12*cS;yCot=tO+1.06*cO}
- const off=.07*cS;return{sI,sD,sU,sO,cS,cD,cU,cO,wI,wD,wU,wO,colW,gap,off,tong:wI+gap+colW*(sO?1.12:1),tU:tU+off,tO:tO+off,hP:Math.max(.79*cS,yCot)+off}}
+ colW=Math.max(wD,wU,wO),gap=cS*.03;let yCot=.9*cD;const tU=yCot-.1*cU+.085*cS;yCot=tU+1.0*cU;let tO=0;if(sO){tO=yCot-.04*cO+.12*cS;yCot=tO+1.06*cO}
+ const off=.07*cS;return{sI,sD,sU,sO,cS,cD,cU,cO,wI,wD,wU,wO,colW,gap,off,tong:wI+gap+colW*(sO?1.12:1),tU:tU+off,tO:tO+off,hP:Math.max(.79*cS,yCot-(sD?0:.9*cD))+off}}
 function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn hiệu : ',n=its.length,cw=rs[0].W-2*pad;let band=0;
  its.forEach((it,k)=>{const r=rs[k];
   if(o.coSku&&it.sku&&B.sku){const h=LH*B.sku;band=Math.max(band,.45*(h+2))}
@@ -1005,16 +1005,16 @@ function bdSku(S,sh,r,it,B,LH,o,pr){if(!(o.coSku&&it.sku&&B.sku))return;const sz
 function bdCellX(S,r,it,kind,o){return bdGroup(S,[r],[it],kind,o)}
 function bdBrands(items,i0,m,sep){const seen={},o=[];for(let k=i0;k<i0+m;k++){const b=items[k].ncc.trim(),q=b.toLowerCase();if(b&&!seen[q]){seen[q]=1;o.push(b)}}return o.join(sep)}
 /* A6 = thẻ nhỏ đứng 95 x 148 pt (đúng macro cũ): vùng nội dung y 54 -> 111, ngày ở y 113 */
-BD.A6_MODE='dung';BD.A6_SIZE={ngang:[419.53,297.64],dung:[95,148]};
+BD.A6_MODE='dung';BD.A6_SIZE={ngang:[419.53,297.64],dung:[105,148]};
 function bdA6(S,it,kind){
- if(BD.A6_MODE=='dung'){const B={ncc:5.4,nccg:6.4,ten:6,gia:32,km:7.5,kmMin:5.5,ngay:0,sku:0,tle:.55,tdvt:.185,tcu:.2,gmax:1.5},dn=it.ngay?bdWrap(it.ngay,4,BD.FC,false,83).n:0,dy=Math.min(125,129-4.88*dn),sh=bdCellX(S,{X:0,Y:46,W:95,H:Math.min(79,dy-46.5)},it,kind,{pad:6,coNcc:true,coNgay:false,coSku:false,B,fix:1,keep:1,kmAuto:1});
-  if(it.ngay)sh.push(bdTb(S,'Ngay',6,dy,83,1.22*4*dn,[bdPara([{t:it.ngay,sz:4,i:1}],2)],true));
-  if(BD.SKU_ON&&it.sku)sh.push(bdTb(S,'Sku',6,6,60,1.22*4.5,[bdPara([{t:String(it.sku),sz:4.5,c:'404040'}],1)],false));return sh}
+ if(BD.A6_MODE=='dung'){const B={ncc:5.4,nccg:6.4,ten:6,gia:32,km:7.5,kmMin:5.5,ngay:0,sku:0,tle:.55,tdvt:.185,tcu:.2,gmax:1.5},dn=it.ngay?bdWrap(it.ngay,4,BD.FC,false,83).n:0,dy=Math.min(125,129-4.88*dn),sh=bdCellX(S,{X:5,Y:46,W:95,H:Math.min(79,dy-46.5)},it,kind,{pad:6,coNcc:true,coNgay:false,coSku:false,B,fix:1,keep:1,kmAuto:1});
+  if(it.ngay)sh.push(bdTb(S,'Ngay',11,dy,83,1.22*4*dn,[bdPara([{t:it.ngay,sz:4,i:1}],2)],true));
+  if(BD.SKU_ON&&it.sku)sh.push(bdTb(S,'Sku',11,6,60,1.22*4.5,[bdPara([{t:String(it.sku),sz:4.5,c:'404040'}],1)],false));return sh}
  const[W,H]=BD.A6_SIZE.ngang,gs=H/540,ds=BD.NGAY*gs,dh=1.22*ds*(it.ngay?bdWrap(it.ngay,ds,BD.FC,false,W-16).n:0),y0=.455*H,y1=H-dh-10;
  const B={ncc:BD.TEN*gs*.85,nccg:BD.TEN*gs,ten:BD.TEN*gs,gia:BD.GIA*gs,km:BD.KM*gs,ngay:0,sku:0,tle:BD.TLE,tdvt:BD.TDVT,tcu:BD.TCU,gmax:1.25},
   sh=bdCellX(S,{X:0,Y:y0,W:W,H:y1-y0},it,kind,{pad:10,coNcc:true,coNgay:false,coSku:false,B});
  if(it.ngay)sh.push(bdTb(S,'Ngay',8,H-dh-5,W-16,dh,[bdPara([{t:it.ngay,sz:ds,i:1}],2)],true));return sh}
-function bdA6Guides(){const[W,H]=BD.A6_MODE=='dung'?BD.A6_SIZE.dung:BD.A6_SIZE.ngang,g=BD.A6_MODE=='dung'?[[6,46,89,129]]:[[8,.45*H,W-8,H-5]],[l,t,r,b]=g[0],c=n=>'<p15:clr><a:srgbClr val="FF0000"/></p15:clr>',gd=(id,o,pos)=>'<p15:guide id="'+id+'"'+(o?' orient="horz"':'')+' pos="'+Math.round(pos*8)+'" userDrawn="1">'+c()+'</p15:guide>';
+function bdA6Guides(){const[W,H]=BD.A6_MODE=='dung'?BD.A6_SIZE.dung:BD.A6_SIZE.ngang,g=BD.A6_MODE=='dung'?[[11,46,94,129]]:[[8,.45*H,W-8,H-5]],[l,t,r,b]=g[0],c=n=>'<p15:clr><a:srgbClr val="FF0000"/></p15:clr>',gd=(id,o,pos)=>'<p15:guide id="'+id+'"'+(o?' orient="horz"':'')+' pos="'+Math.round(pos*8)+'" userDrawn="1">'+c()+'</p15:guide>';
  return'<p:extLst><p:ext uri="{EFAFB233-063F-42B5-8137-9DF3F51BA10A}"><p15:sldGuideLst xmlns:p15="http://schemas.microsoft.com/office/powerpoint/2012/main">'+gd(1,0,l)+gd(2,0,r)+gd(3,1,t)+gd(4,1,b)+'</p15:sldGuideLst></p:ext></p:extLst>'}
 function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=BD.YT*gs;const yB=BD.YB*gs,sh=[];let cn=m>1&&items[i0].ncc!='',cd=true;
  for(let k=i0+1;k<i0+m;k++){if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;if(items[k].ngay!=items[i0].ngay)cd=false}
@@ -1468,7 +1468,7 @@ M.addEventListener('contextmenu',e=>{if(S.tab=='Sheet3')return;const td=e.target
  if(!inSel(r,c))pick(r,c,r,c);showFM(multi?null:td)});
 let LPT=0,LPF=0;const lpOff=()=>{clearTimeout(LPT);LPT=0};
 M.addEventListener('touchstart',e=>{lpOff();if(!IOS||S.tab=='Sheet3'||e.touches.length!=1)return;const td=e.target.closest&&e.target.closest('td[data-r][data-c]');if(!td)return;LPT=setTimeout(()=>{LPT=0;LPF=Date.now();const r=+td.dataset.r,c=+td.dataset.c;if(!inSel(r,c))pick(r,c,r,c);showFM(multi?null:td)},500)},{passive:true});
-M.addEventListener('touchmove',lpOff,{passive:true});M.addEventListener('touchend',lpOff,{passive:true});M.addEventListener('touchcancel',lpOff,{passive:true});
+M.addEventListener('touchmove',lpOff,{passive:true});M.addEventListener('touchend',lpOff,{passive:true});M.addEventListener('touchcancel',lpOff,{passive:true});if(IOS){let TT=null;M.addEventListener('touchstart',e=>{TT=null;if(S.tab!='Sheet3'||e.touches.length!=1)return;const tr=e.target.closest&&e.target.closest('tr.r3[data-k]');if(!tr||tr.classList.contains('h3')||e.target.closest('td:first-child,td:nth-child(2),button,input,a,.rz,.hd'))return;const t=e.touches[0];TT={x:t.clientX,y:t.clientY,t:Date.now(),el:e.target}},{passive:true});M.addEventListener('touchmove',e=>{if(!TT)return;const t=e.touches[0];if(Math.abs(t.clientX-TT.x)>9||Math.abs(t.clientY-TT.y)>9)TT=null},{passive:true});M.addEventListener('touchend',e=>{const q=TT;TT=null;if(!q||Date.now()-q.t>450||S.tab!='Sheet3')return;if(e.cancelable)e.preventDefault();q.el.click()})}
 M.addEventListener('click',e=>{if(LPF&&Date.now()-LPF<800){e.stopPropagation();e.preventDefault();LPF=0}},true);
 M.addEventListener('scroll',()=>{winCheck();posRead();posSoon();if(!pf)handles()});  const WEB_SCFP='https://script.google.com/macros/s/AKfycby2rFzxcV4vgnkJyqIc4y9fN0bSWbHxP155wiWZ4u62UC5HZfm509kB-IVLVA8X33Y/exec'; M.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.twb');if(!b)return;e.stopPropagation();e.preventDefault();if(b.classList.contains('twf')){wbFill(S.tab,[+b.dataset.r]);return}traWeb(b.dataset.w,S.tab)},true); function traWeb(code,sh){code=String(code||'').replace(/\D/g,'');if(!code)return msg('Mã không hợp lệ');wqAdd([code],sh)}
 function wbApply(r,row){
