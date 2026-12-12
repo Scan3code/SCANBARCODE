@@ -760,7 +760,7 @@ function xPlan0(sh){const R=S[sh];resolveWaves(R);const T=TODAY(),out=[],qs=[],n
   const noFull=!segs.some(g=>!g.miss.length),tables=[];
   if(noFull&&XMODE=='auto'){keep();notes.push(title+': không có ngày nào cả cụm cùng có KM, giữ nguyên như trong bảng. Vào Nâng cao nếu muốn tách.');continue}
   segs.forEach(g=>{let mode='full';
-   if(g.miss.length){const key='P|'+sh+'|'+run.map(r=>r.sku).join(',')+'|'+g.s+'|'+g.e;mode=XA[key]||'';
+   if(g.miss.length){const key='P|'+[...new Set(run.map(r=>String(r.sku).trim()))].sort().join(',')+'|'+g.s+'|'+g.e;mode=XA[key]||'';
     const n=run.length-g.miss.length,d=t=>fmtD(t).slice(0,5);
     /* liệt kê từng mã để kiểm tra ngay tại đây, khỏi phải mở bảng / Sheet3 */
     const list=run.map((r,k)=>{const L=g.at[k],C=cands[k]||[],o={row:at0+k+1,sku:r.sku,ten:String(r.e&&r.e.ten||''),has:!g.miss.includes(k)};
@@ -898,13 +898,13 @@ function showPreview(){const el=$('#pv'),names=['A3','A4','A6','Sheet3'];if(!nam
 /* ===== XUẤT BẢNG POWERPOINT (theo đúng các bảng trong file Excel: dòng trống = ngắt bảng) =====
    Mỗi tab A3 / A4 / A6 = 1 file .pptx đúng khổ giấy. Bảng 1-4 dòng = 1-4 ô, từ 5 dòng = bảng liệt kê (tối đa 10 dòng / slide).
    Tab A6: mỗi dòng 1 slide. Số đo chữ là ước lượng (không có Calibri / Impact trong trình duyệt điện thoại), mở ở máy tính nếu cần chỉnh. */
-const BD={FC:'Calibri',FG:'Impact',NCC:26,NCCG:32,TEN:40,GIA:210,TLE:.44,TDVT:.32,TCU:.22,KM:32,NGAY:22,SKU:9,
+const BD={FC:'Calibri',FG:'Impact',NCC:26,NCCG:32,TEN:40,GIA:210,TLE:.54,TDVT:.185,TCU:.2,KM:32,NGAY:22,SKU:9,
  F:{1:1,2:.8,'3A':.62,'3B':.55,4:.55},YT:120,YB:495,YN:500,DO:'DF0029',XAM:'595959',DEN:'000000',SKU_ON:true,SKU_LK:false,LK_MAX:10,LK_FROM:5,
  SIZE:{A3:[1190.55,841.89],A4:[780,540],A6:[95,148]}};
 const bdE=v=>Math.round(v*12700),bdX=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
 const BDM={};[['r',' 226!326"401#498$507%715&682\'221(303)303*498+498,250-306.252/3860507150725073507450755076507750785079507:268;268<498=498>498?463@894A579B544C533D615E488F459G631H623I252J319K520L420M855N646O662P517Q673R543S459T487U642V567W890X519Y487Z468[307\\386]307^498_498`291a479b525c423d525e498f305g471h525i229j239k455l229m799n525o527p525q525r349s391t335u525v452w715x433y453z395{314|460}314~498À579Á579Â579Ã579Ä579Å579Æ763Ç533È488É488Ê488Ë488Ì252Í252Î252Ï252Ð625Ñ646Ò662Ó662Ô662Õ662Ö662×498Ø664Ù642Ú642Û642Ü642Ý487Þ517ß527à479á479â479ã479ä479å479æ773ç423è498é498ê498ë498ì229í229î229ï229ð525ñ525ò527ó527ô527õ527ö527÷498ø529ù525ú525û525ü525ý453þ525ÿ453Ā579ā479Ă579ă479Ą579ą479Ć533ć423Ĉ533ĉ423Ċ533ċ423Č533č423Ď615ď568Đ625đ552Ē488ē498Ĕ488ĕ498Ė488ė498Ę488ę498Ě488ě498Ĝ631ĝ471Ğ631ğ471Ġ631ġ471Ģ631ģ471Ĥ623ĥ525Ħ656ħ533Ĩ252ĩ229Ī252ī229Ĭ252ĭ229Į252į229İ252ı229Ĳ571ĳ469Ĵ319ĵ239Ķ520ķ455ĸ455Ĺ420ĺ229Ļ420ļ229Ľ423ľ264Ŀ546ŀ374Ł430ł248Ń646ń525Ņ646ņ525Ň646ň525ŉ579Ŋ628ŋ525Ō662ō527Ŏ662ŏ527Ő662ő527Œ867œ850Ŕ543ŕ349Ŗ543ŗ349Ř543ř349Ś459ś391Ŝ459ŝ391Ş459ş391Š459š391Ţ487ţ335Ť487ť346Ŧ487ŧ342Ũ642ũ525Ū642ū525Ŭ642ŭ525Ů642ů525Ű642ű525Ų642ų525Ŵ890ŵ715Ŷ487ŷ453Ÿ487Ź468ź395Ż468ż395Ž468ž395ſ243Ạ579ạ479Ả579ả479Ấ579ấ479Ầ579ầ479Ẩ579ẩ479Ẫ579ẫ479Ậ579ậ479Ắ579ắ479Ằ579ằ479Ẳ579ẳ479Ẵ579ẵ479Ặ579ặ479Ẹ488ẹ498Ẻ488ẻ498Ẽ488ẽ498Ế488ế498Ề488ề498Ể488ể498Ễ488ễ498Ệ488ệ498Ỉ252ỉ229Ị252ị229Ọ662ọ527Ỏ662ỏ527Ố662ố527Ồ662ồ527Ổ662ổ527Ỗ662ỗ527Ộ662ộ527Ớ697ớ578Ờ697ờ578Ở697ở578Ỡ697ỡ578Ợ697ợ578Ụ642ụ525Ủ642ủ525Ứ722ứ603Ừ722ừ603Ử722ử603Ữ722ữ603Ự722ự603Ỳ487ỳ453Ỵ487ỵ453Ỷ487ỷ453Ỹ487ỹ453Ơ697ơ578Ư722ư603Đ625đ552–498—905‘250’250“418”418…690°339×498²336³334·252₫552•498'],['b',' 226!326"438#498$507%729&705\'233(312)312*498+498,258-306.267/4300507150725073507450755076507750785079507:276;276<498=498>498?463@898A606B561C529D630E488F459G637H631I267J331K547L423M874N659O676P532Q686R563S473T495U653V591W906X551Y520Z478[325\\430]325^498_498`300a494b537c418d537e503f316g474h537i246j255k480l246m813n537o538p537q537r355s399t347u537v473w745x459y474z397{344|475}344~498À606Á606Â606Ã606Ä606Å606Æ775Ç529È488É488Ê488Ë488Ì267Í267Î267Ï267Ð639Ñ659Ò676Ó676Ô676Õ676Ö676×498Ø681Ù653Ú653Û653Ü653Ý520Þ532ß555à494á494â494ã494ä494å494æ775ç418è503é503ê503ë503ì246í246î246ï246ð537ñ537ò538ó538ô538õ538ö538÷498ø544ù537ú537û537ü537ý474þ537ÿ474Ā606ā494Ă606ă494Ą606ą494Ć529ć418Ĉ529ĉ418Ċ529ċ418Č529č418Ď630ď597Đ639đ569Ē488ē503Ĕ488ĕ503Ė488ė503Ę488ę503Ě488ě503Ĝ637ĝ474Ğ637ğ474Ġ637ġ474Ģ637ģ474Ĥ631ĥ537Ħ658ħ547Ĩ267ĩ246Ī267ī246Ĭ267ĭ246Į267į246İ267ı246Ĳ598ĳ501Ĵ331ĵ255Ķ547ķ480ĸ480Ĺ423ĺ246Ļ423ļ246Ľ430ľ306Ŀ562ŀ422Ł433ł264Ń659ń537Ņ659ņ537Ň659ň537ŉ622Ŋ641ŋ537Ō676ō538Ŏ676ŏ538Ő676ő538Œ874œ843Ŕ563ŕ355Ŗ563ŗ355Ř563ř355Ś473ś399Ŝ473ŝ399Ş473ş399Š473š399Ţ495ţ347Ť495ť363Ŧ495ŧ354Ũ653ũ537Ū653ū537Ŭ653ŭ537Ů653ů537Ű653ű537Ų653ų537Ŵ906ŵ745Ŷ520ŷ474Ÿ520Ź478ź397Ż478ż397Ž478ž397ſ258Ạ606ạ494Ả606ả494Ấ606ấ494Ầ606ầ494Ẩ606ẩ494Ẫ606ẫ494Ậ606ậ494Ắ606ắ494Ằ606ằ494Ẳ606ẳ494Ẵ606ẵ494Ặ606ặ494Ẹ488ẹ503Ẻ488ẻ503Ẽ488ẽ503Ế488ế503Ề488ề503Ể488ể503Ễ488ễ503Ệ488ệ503Ỉ267ỉ246Ị267ị246Ọ676ọ538Ỏ676ỏ538Ố676ố538Ồ676ồ538Ổ676ổ538Ỗ676ỗ538Ộ676ộ538Ớ697ớ633Ờ697ờ633Ở697ở633Ỡ697ỡ633Ợ697ợ633Ụ653ụ537Ủ653ủ537Ứ761ứ647Ừ761ừ647Ử761ử647Ữ761ữ647Ự761ự647Ỳ520ỳ474Ỵ520ỵ474Ỷ520ỷ474Ỹ520ỹ474Ơ765ơ633Ư761ư647Đ639đ569–498—905‘258’258“435”435…711°342×498²338³336·268₫569•498']].forEach(([k,s])=>{const m=BDM[k]=new Map();for(let i=0;i<s.length;i+=4)m.set(s[i],+s.substr(i+1,3)/1000)});
 /* độ rộng chữ Calibri thật (bảng đo từ font tương thích Carlito); Impact giữ ước lượng */
-function bdCw(ch,font,bold){if(font==BD.FG)return((ch>='0'&&ch<='9')?.54:(ch=='.'||ch==',')?.26:ch==' '?.2:.53)*1.03;
+function bdCw(ch,font,bold){if(font=='Tahoma')return bdCw(ch,BD.FC,true)*1.17;if(font==BD.FG)return((ch>='0'&&ch<='9')?.54:(ch=='.'||ch==',')?.26:ch==' '?.2:.53)*1.03;
  const c=ch.charCodeAt(0);if(c>=0x300&&c<=0x36F)return 0;const w=(bold?BDM.b:BDM.r).get(ch);return(w==null?(ch==' '?.226:ch!==ch.toLowerCase()?.6:.49):w)*1.02}
 const bdTwC={};
 const bdTw=(s,sz,font,bold)=>{const m=bdTwC[font+(bold?1:0)]||(bdTwC[font+(bold?1:0)]=new Map());let w=m.get(s);if(w===undefined){w=0;for(const ch of String(s))w+=bdCw(ch,font,bold);if(m.size>20000)m.clear();m.set(s,w)}return w*sz};
@@ -961,10 +961,10 @@ function bdKieu(items,i0,m,lk){let km=false,giam=false;for(let k=i0;k<i0+m;k++){
 function bdPrice(it,kind,cS,B){
  if(it.pc){const sI=it.pc,wI=bdTw(sI,cS,BD.FG),off=.07*cS;return{sI,sD:'',sU:'',sO:'',cS,cD:0,cU:0,cO:0,wI,wD:0,wU:0,wO:0,colW:0,gap:0,off,tong:wI,tU:off,tO:off,hP:.79*cS+off,pct:1}}
  const[lon,cu]=bdGia(it,kind);if(!(lon>0))return null;const[sI,sD]=bdTach(lon),cD=cS*B.tle,cU=cS*B.tdvt,cO=cS*B.tcu,
- sU=it.dvt?'đ/'+it.dvt:'đ',sO=cu>0?bdCham(cu)+'đ':'',wI=bdTw(sI,cS,BD.FG),wD=sD?bdTw(sD,cD,BD.FG):0,wU=bdTw(sU,cU,BD.FC,true),wO=sO?bdTw(sO,cO,BD.FC,true):0,
- colW=Math.max(wD,wU,wO),gap=cS*.03;let yCot=sD?.9*cD:0;const tU=yCot-.1*cU;yCot=tU+1.0*cU;let tO=0;if(sO){tO=yCot-.04*cO;yCot=tO+1.06*cO}
- const off=.07*cS;return{sI,sD,sU,sO,cS,cD,cU,cO,wI,wD,wU,wO,colW,gap,off,tong:wI+gap+colW,tU:tU+off,tO:tO+off,hP:Math.max(.79*cS,yCot)+off}}
-function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn hiệu: ',n=its.length,cw=rs[0].W-2*pad;let band=0;
+ sU=it.dvt?'đ/'+it.dvt:'đ',sO=cu>0?bdCham(cu)+'đ':'',wI=bdTw(sI,cS,BD.FG),wD=sD?bdTw(sD,cD,BD.FG):0,wU=bdTw(sU,cU,'Tahoma',true),wO=sO?bdTw(sO,cO,BD.FG):0,
+ colW=Math.max(wD,wU,wO),gap=cS*.03;let yCot=sD?.9*cD:0;const tU=yCot-.1*cU+.085*cS;yCot=tU+1.0*cU;let tO=0;if(sO){tO=yCot-.04*cO+.12*cS;yCot=tO+1.06*cO}
+ const off=.07*cS;return{sI,sD,sU,sO,cS,cD,cU,cO,wI,wD,wU,wO,colW,gap,off,tong:wI+gap+colW*(sO?1.12:1),tU:tU+off,tO:tO+off,hP:Math.max(.79*cS,yCot)+off}}
+function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn hiệu : ',n=its.length,cw=rs[0].W-2*pad;let band=0;
  its.forEach((it,k)=>{const r=rs[k];
   if(o.coSku&&it.sku&&B.sku){const h=LH*B.sku;band=Math.max(band,.45*(h+2))}
   if(o.coNgay&&it.ngay&&B.ngay){const sz=B.ngay,h=LH*sz*bdWrap(it.ngay,sz,BD.FC,false,cw).n;sh.push(bdTb(S,'Ngay',r.X+pad,r.Y+r.H-h-2,cw,h,[bdPara([{t:it.ngay,sz,i:1}],2)],true));band=Math.max(band,h+2)}});
@@ -989,14 +989,14 @@ function bdGroup(S,rs,its,kind,o){const LH=1.22,pad=o.pad,B=o.B,sh=[],lbl='Nhãn
  const M=meas(cS,st),slack=Math.max(0,H-M.tot),ns=M.slots.length,cap=.45*(anyP?cS:B.ten*st*2),ex=Math.min(slack/(ns+1),cap),rest=slack-ex*(ns+1);
  const ys={};let y=top+rest/2+ex;M.slots.forEach(x=>{ys[x.k]=y;y+=x.h+M.gm+ex});
  its.forEach((it,k)=>{const r=rs[k],pe=M.per[k];
-  if(pe.ncc)sh.push(bdTb(S,'Ncc',r.X+pad,ys.ncc,cw,pe.ncc.h,[bdPara([{t:lbl,sz:pe.ncc.a,b:1,u:1},{t:it.ncc,sz:pe.ncc.b,b:1,c:BD.DO}],2)],true));
+  if(pe.ncc)sh.push(bdTb(S,'Ncc',r.X+pad,ys.ncc,cw,pe.ncc.h,[bdPara([{t:lbl,sz:pe.ncc.a,b:1},{t:it.ncc,sz:pe.ncc.b,b:1,c:BD.DO}],2)],true));
   if(pe.ten)sh.push(bdTb(S,'Ten',r.X+pad,ys.ten,cw,pe.ten.h,[bdPara([{t:it.ten,sz:pe.ten.sz}],2)],true));
   if(pe.km)sh.push(bdTb(S,'KM',r.X+pad,ys.km,cw,pe.km.h,pe.km.lines.map(l=>bdPara([{t:l,sz:pe.km.sz,b:1,i:1}],2)),true));
   if(pe.gia){const P=pe.gia.P,yy=ys.gia,x0=Math.max(r.X,r.X+pad+(cw-P.tong)/2),colL=x0+P.wI+P.gap,bw=P.wI*1.7,cw2=P.colW*1.6,cx2=colL+P.colW/2-cw2/2;
    sh.push(P.pct?bdTb(S,'GiaNguyen',r.X+pad,yy+P.off-.22*P.cS,cw,LH*P.cS,[bdPara([{t:P.sI,sz:P.cS,f:BD.FG}],2)],true):bdTb(S,'GiaNguyen',x0+P.wI-bw,yy+P.off-.22*P.cS,bw,LH*P.cS,[bdPara([{t:P.sI,sz:P.cS,f:BD.FG}],3)],true));
-   if(P.sD)sh.push(bdTb(S,'GiaLe',colL,yy+P.off-.22*P.cD,cw2,LH*P.cD,[bdPara([{t:P.sD,sz:P.cD,f:BD.FG,u:1}],1)],true));
-   if(P.sU)sh.push(bdTb(S,'Dvt',cx2,yy+P.tU,cw2,LH*P.cU,[bdPara([{t:P.sU,sz:P.cU,b:1}],2)],true));
-   if(P.sO)sh.push(bdTb(S,'GiaCu',cx2,yy+P.tO,cw2,LH*P.cO,[bdPara([{t:P.sO,sz:P.cO,b:1,st:1}],2)],true));bdSku(S,sh,r,it,B,LH,o,colL+P.colW)}else bdSku(S,sh,r,it,B,LH,o,null)});
+   if(P.sD)sh.push(bdTb(S,'GiaLe',colL,yy+P.off-.22*P.cD-.055*P.cS,cw2,LH*P.cD,[bdPara([{t:P.sD,sz:P.cD,f:BD.FG,u:1}],1)],true));
+   if(P.sU)sh.push(bdTb(S,'Dvt',colL+Math.max(.43*P.colW,P.wU/2+.03*P.cS)-cw2/2,yy+P.tU,cw2,LH*P.cU,[bdPara([{t:P.sU,sz:P.cU,b:1,f:'Tahoma'}],2)],true));
+   if(P.sO)sh.push(bdTb(S,'GiaCu',colL+P.colW*1.12-cw2,yy+P.tO-.22*P.cO+.06*P.cS,cw2,LH*P.cO,[bdPara([{t:P.sO,sz:P.cO,f:BD.FG,st:1}],3)],true));bdSku(S,sh,r,it,B,LH,o,colL+P.colW*(P.sO?1.12:1))}else bdSku(S,sh,r,it,B,LH,o,null)});
  return sh}
 /* mã SKU: góc dưới phải của ô, cách mép một đoạn (như bảng in); nếu đè lên khối giá thì dời sang phải khối giá */
 function bdSku(S,sh,r,it,B,LH,o,pr){if(!(o.coSku&&it.sku&&B.sku))return;const sz=B.sku,w=bdTw(it.sku,sz,BD.FC),h=LH*sz,Wc=r.W>3*r.H?r.W/2:r.W,right=r.X+(r.W+Wc)/2-Math.max(4,.045*Wc);
@@ -1007,18 +1007,18 @@ function bdBrands(items,i0,m,sep){const seen={},o=[];for(let k=i0;k<i0+m;k++){co
 /* A6 = thẻ nhỏ đứng 95 x 148 pt (đúng macro cũ): vùng nội dung y 54 -> 111, ngày ở y 113 */
 BD.A6_MODE='dung';BD.A6_SIZE={ngang:[419.53,297.64],dung:[95,148]};
 function bdA6(S,it,kind){
- if(BD.A6_MODE=='dung'){const B={ncc:5.4,nccg:6.4,ten:6,gia:32,km:7.5,kmMin:5.5,ngay:0,sku:0,tle:.53,tdvt:.27,tcu:.22,gmax:1.5},sh=bdCellX(S,{X:0,Y:52,W:95,H:79},it,kind,{pad:2,coNcc:true,coNgay:false,coSku:false,B,fix:1,keep:1,kmAuto:1});
-  if(it.ngay)sh.push(bdTb(S,'Ngay',0,133,95,1.22*4*bdWrap(it.ngay,4,BD.FC,false,95).n,[bdPara([{t:it.ngay,sz:4,i:1}],2)],true));
-  if(BD.SKU_ON&&it.sku)sh.push(bdTb(S,'Sku',4,5,60,1.22*4.5,[bdPara([{t:String(it.sku),sz:4.5,c:'404040'}],1)],false));return sh}
+ if(BD.A6_MODE=='dung'){const B={ncc:5.4,nccg:6.4,ten:6,gia:32,km:7.5,kmMin:5.5,ngay:0,sku:0,tle:.55,tdvt:.185,tcu:.2,gmax:1.5},dn=it.ngay?bdWrap(it.ngay,4,BD.FC,false,83).n:0,dy=Math.min(125,129-4.88*dn),sh=bdCellX(S,{X:0,Y:46,W:95,H:Math.min(79,dy-46.5)},it,kind,{pad:6,coNcc:true,coNgay:false,coSku:false,B,fix:1,keep:1,kmAuto:1});
+  if(it.ngay)sh.push(bdTb(S,'Ngay',6,dy,83,1.22*4*dn,[bdPara([{t:it.ngay,sz:4,i:1}],2)],true));
+  if(BD.SKU_ON&&it.sku)sh.push(bdTb(S,'Sku',6,6,60,1.22*4.5,[bdPara([{t:String(it.sku),sz:4.5,c:'404040'}],1)],false));return sh}
  const[W,H]=BD.A6_SIZE.ngang,gs=H/540,ds=BD.NGAY*gs,dh=1.22*ds*(it.ngay?bdWrap(it.ngay,ds,BD.FC,false,W-16).n:0),y0=.455*H,y1=H-dh-10;
  const B={ncc:BD.TEN*gs*.85,nccg:BD.TEN*gs,ten:BD.TEN*gs,gia:BD.GIA*gs,km:BD.KM*gs,ngay:0,sku:0,tle:BD.TLE,tdvt:BD.TDVT,tcu:BD.TCU,gmax:1.25},
   sh=bdCellX(S,{X:0,Y:y0,W:W,H:y1-y0},it,kind,{pad:10,coNcc:true,coNgay:false,coSku:false,B});
  if(it.ngay)sh.push(bdTb(S,'Ngay',8,H-dh-5,W-16,dh,[bdPara([{t:it.ngay,sz:ds,i:1}],2)],true));return sh}
-function bdA6Guides(){const[W,H]=BD.A6_MODE=='dung'?BD.A6_SIZE.dung:BD.A6_SIZE.ngang,g=BD.A6_MODE=='dung'?[[2,52,93,141]]:[[8,.45*H,W-8,H-5]],[l,t,r,b]=g[0],c=n=>'<p15:clr><a:srgbClr val="FF0000"/></p15:clr>',gd=(id,o,pos)=>'<p15:guide id="'+id+'"'+(o?' orient="horz"':'')+' pos="'+Math.round(pos*8)+'" userDrawn="1">'+c()+'</p15:guide>';
+function bdA6Guides(){const[W,H]=BD.A6_MODE=='dung'?BD.A6_SIZE.dung:BD.A6_SIZE.ngang,g=BD.A6_MODE=='dung'?[[6,46,89,129]]:[[8,.45*H,W-8,H-5]],[l,t,r,b]=g[0],c=n=>'<p15:clr><a:srgbClr val="FF0000"/></p15:clr>',gd=(id,o,pos)=>'<p15:guide id="'+id+'"'+(o?' orient="horz"':'')+' pos="'+Math.round(pos*8)+'" userDrawn="1">'+c()+'</p15:guide>';
  return'<p:extLst><p:ext uri="{EFAFB233-063F-42B5-8137-9DF3F51BA10A}"><p15:sldGuideLst xmlns:p15="http://schemas.microsoft.com/office/powerpoint/2012/main">'+gd(1,0,l)+gd(2,0,r)+gd(3,1,t)+gd(4,1,b)+'</p15:sldGuideLst></p:ext></p:extLst>'}
 function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=BD.YT*gs;const yB=BD.YB*gs,sh=[];let cn=m>1&&items[i0].ncc!='',cd=true;
  for(let k=i0+1;k<i0+m;k++){if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;if(items[k].ngay!=items[i0].ngay)cd=false}
- if(cn){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:items[i0].ncc,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
+ if(cn){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu : ',sz:a,b:1},{t:items[i0].ncc,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
  const groups=m<=2?[[1,m]]:m==3?[[1,1],[2,3]]:[[1,2],[3,m]];
  const GR0=ym=>{const GR=[];
  groups.forEach(([a,b])=>{const rs=[],its=[];for(let k=a;k<=b;k++){rs.push(bdRect(m,k,W,yT,yB,ym));its.push(items[i0+k-1])}
@@ -1066,7 +1066,7 @@ function bdList(S,W,H,items,i0,m,kind){const gs=H/540,yT=BD.YT*gs,yB=BD.YB*gs,xL
  const hs2=txt.map(t=>Math.max(Math.min(48*gs,avail/m),1.22*fs*bdWrap(t,fs,BD.FC,false,C.nw).n+10)),tot=hs2.reduce((x,y)=>x+y,0);if(tot>avail){const k=avail/tot;for(let q=0;q<m;q++)hs2[q]*=k}
  }
  const cx=xL+tw*(fS+C.fT);
- if(br)sh.push(bdTb(S,'LK_Ncc',xL,yTab-hdrH-2,tw*.64,hdrH,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:br,sz:b,b:1,c:BD.DO}],1)],true));
+ if(br)sh.push(bdTb(S,'LK_Ncc',xL,yTab-hdrH-2,tw*.64,hdrH,[bdPara([{t:'Nhãn hiệu : ',sz:a,b:1},{t:br,sz:b,b:1,c:BD.DO}],1)],true));
  sh.push(bdTb(S,'LK_TD1',cx,yTab-LH*hs-2,tw*C.fG,LH*hs,[bdPara([{t:hai?'Giá gốc':'Giá',sz:hs,u:1}],2)],true));
  if(hai)sh.push(bdTb(S,'LK_TD2',cx+tw*C.fG,yTab-LH*hs-2,tw*C.fK,LH*hs,[bdPara([{t:'Giá khuyến mãi',sz:hs,u:1}],2)],true));
  const cols=[];if(sku)cols.push(fS);cols.push(C.fT,C.fG);if(hai)cols.push(C.fK);
@@ -1118,7 +1118,7 @@ function bdMemOnly(R,k,idx){const g=x=>R[x]&&R[x].e,m=e=>e?bdMemTag(e.qt):'';if(
 function bdFmtSel(){const f=LS.xfmt=='pdf'?'pdf':'ppt',st=on=>'flex:1;padding:10px 6px;font-weight:700;'+(on?'':'opacity:.4;');
  return'<div class="xmn" style="font-weight:700;margin-bottom:6px">Chọn loại file muốn tải</div><div style="display:flex;gap:8px;margin-bottom:12px"><button data-fmt="ppt" style="'+st(f=='ppt')+'">'+(f=='ppt'?'✔ ':'')+'PowerPoint</button><button data-fmt="pdf" style="'+st(f=='pdf')+'">'+(f=='pdf'?'✔ ':'')+'PDF</button></div>'}
 function bdFmtBind(p){p.querySelectorAll('[data-fmt]').forEach(b=>b.onclick=()=>{LS.xfmt=b.dataset.fmt;exportBoards()})}
-function bdFamily(f){return f=='Impact'?'Anton,Impact,sans-serif':'Carlito,Calibri,Arial,sans-serif'}
+function bdFamily(f){return f=='Impact'?'Anton,Impact,sans-serif':f=='Tahoma'?'Tahoma,Verdana,sans-serif':'Carlito,Calibri,Arial,sans-serif'}
 async function bdLoadFonts(){try{if(!document.getElementById('bdfont')){const l=document.createElement('link');l.id='bdfont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&family=Anton&display=swap';document.head.appendChild(l)}
  await Promise.race([Promise.all(['400 20px Carlito','700 20px Carlito','italic 400 20px Carlito','italic 700 20px Carlito','400 20px Anton'].map(f=>document.fonts.load(f,'Aáàạăâđêôơư0123'))),new Promise(r=>setTimeout(r,6000))])}catch(e){}}
 /* một slide (XML) -> canvas */
@@ -1172,7 +1172,7 @@ function exportBoards(){if(xMissing(xPlanAll()))return xAsk();if(LS.xfmt!='pdf')
 let XNHAN=LS.xnhan!=='0';
 /* ===== BẢN MỚI (đặt SAU bản cũ nên thay thế bản cũ): font Carlito/Anton tải từ jsDelivr, PDF có 3 mục A3/A4/A6, bỏ Dept ở bảng % ===== */
 function dptCut(s){return String(s==null?'':s).replace(/\(?\s*dept\s*[:.]?\s*\d{2,3}(?:\s*[-\/]\s*\d{1,3})*(?:\s*(?:&|,|;|và|va)\s*\d{2,3}(?:\s*[-\/]\s*\d{1,3})*)*\s*\)?/ig,' ').replace(/\(\s*\)/g,' ').replace(/\s+/g,' ').replace(/^[\s\-–:,&]+|[\s\-–:,&]+$/g,'').trim()}
-function bdFamily(f){return f=='Impact'?'Impact,Anton,sans-serif':'Calibri,Carlito,Arial,sans-serif'}
+function bdFamily(f){return f=='Impact'?'Impact,Anton,sans-serif':f=='Tahoma'?'Tahoma,Verdana,sans-serif':'Calibri,Carlito,Arial,sans-serif'}
 const BDF=['https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/400.css','https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/700.css','https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/400-italic.css','https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/700-italic.css','https://cdn.jsdelivr.net/npm/@fontsource/anton@5/400.css'];
 async function bdLoadFonts(){try{await Promise.all(BDF.map((u,i)=>{let l=document.getElementById('bdf'+i);if(l)return l.p;l=document.createElement('link');l.id='bdf'+i;l.rel='stylesheet';l.href=u;l.p=new Promise(r=>{l.onload=r;l.onerror=r;setTimeout(r,9000)});document.head.appendChild(l);return l.p}));
  const sm=['Aaá Ắắ Ệệ Ưư Đđ 0123456789.%','ĂăÂâÊêÔôƠơ ạảãấầẩẫậ ếềểễệ ốồổỗộ ớờởỡợ ứừửữự'];
