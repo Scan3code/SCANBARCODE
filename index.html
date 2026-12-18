@@ -1284,7 +1284,8 @@ const isDirty=()=>curSes()?sig()!==LS.saved:snapSKU().length>0&&sig()!==LS.saved
 const markSaved=()=>{LS.saved=sig();sesSync()};
 let SST=0;function sesSync(){clearTimeout(SST);SST=setTimeout(()=>{const w=document.getElementById('sesw');if(w)w.outerHTML=sesChip()},120)}
 /* chạy next() sau khi đã xử lý xong thay đổi chưa lưu */
-async function guard(next){if(autoOn()&&jp('lcur')){clearTimeout(ASV);if(!await flushLocal())return msg('Không lưu được phiên đang mở nên chưa chuyển');return next()}
+async function guard(next){if(autoOn()&&!jp('lcur')&&!jp('cur')&&snapSKU().length&&isDirty()){/* như Excel: bảng chưa có tên thì tự tạo sổ có tên giờ hiện tại rồi mới chuyển, không hỏi, không mất */const an='Bảng cũ '+new Date().toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});if(!await saveLocal(null,an,true))return msg('Không lưu được bảng hiện tại nên chưa chuyển');msg('Đã tự lưu bảng cũ thành "'+an+'"')}
+ if(autoOn()&&jp('lcur')){clearTimeout(ASV);if(!await flushLocal())return msg('Không lưu được phiên đang mở nên chưa chuyển');return next()}
  if(!isDirty())return next();const c=curSes();
  pop('Lưu thay đổi'+(c?' vào "'+esc(c.name)+'"':' của bảng này')+'?','<div class="mut" style="margin:0 2px 10px">Nếu không lưu, những thay đổi chưa lưu sẽ mất khỏi phiên.</div><button class="pri" data-g="y">💾 Lưu</button><button data-g="n">Không lưu</button><button data-g="c">Hủy</button>',p=>p.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const g=b.dataset.g;p.style.display='none';if(g=='c')return;if(g=='y'&&!await saveNow())return;next()}))}
 /* Lưu (như Ctrl+S): có phiên thì ghi đè đúng phiên đó, chưa có thì Lưu thành. Trả về true nếu đã lưu thật. */
@@ -1304,7 +1305,7 @@ async function localPop(){let L=[];try{L=(await dbq('readonly',x=>x.getAll()))||
  its.push(['＋ <b>Phiên mới</b><br><small>A3, A4, A6 để trống, dấu kiểm giữ nguyên</small>',newLocal]);
  L.forEach(x=>its.push(['📁 <b>'+esc(x.name)+'</b>'+(c&&!c.cloud&&c.id==x.id?' · đang mở':'')+'<br><small>Lưu lúc '+esc(x.when)+' · '+x.n+' mã</small>',()=>localItem(x)]));
  its.push(['☁ Phiên online (Google Sheet, lâu lâu mới dùng)',sessPop]);popItems('Phiên',its)}
-function newLocal(){return guard(async()=>{const n=prompt('Đặt tên phiên mới (A3, A4, A6 sẽ để trống):','Phiên '+new Date().toLocaleDateString('vi-VN'));if(!n||!n.trim())return;const nm=n.trim();
+function newLocal(){return guard(async()=>{const n=prompt('Đặt tên phiên mới (phiên đang mở đã tự lưu, A3, A4, A6 của phiên mới để trống):','Phiên '+new Date().toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}));if(!n||!n.trim())return;const nm=n.trim();
  ASB=1;try{let L=[];try{L=(await dbq('readonly',x=>x.getAll()))||[]}catch(e){}if(L.some(x=>x.name.trim().toLowerCase()==nm.toLowerCase()))return msg('Đã có phiên tên "'+nm+'", hãy đặt tên khác');
   snap();['A3','A4','A6'].forEach(k=>S[k]=Array.from({length:20},blank));SL=null;CR=null;chk.clear();UN={};UNP={};LS.un='{}';LS.unp='{}';delete LS.cur;delete LS.lcur;await saveLocal(null,nm,true);save();draw();markSaved();msg('Đã tạo phiên mới "'+nm+'" (dấu kiểm vẫn giữ nguyên)')}finally{ASB=0}})}
 var ASV=0,ASB=0;
@@ -1318,7 +1319,7 @@ let SESQ=Promise.resolve();const sesQ=f=>{const p=SESQ.then(f);SESQ=p.catch(()=>
 const sesRevert=id=>sesQ(async()=>{const o=await dbq('readonly',x=>x.get(id));if(o&&o.base)await putRec(Object.assign({},o,o.base,{base:o.base}))});
 async function leaveOld(id){clearTimeout(ASV);try{await sesRevert(id);return true}catch(e){setTimeout(()=>msg('⚠ Đã lưu bản mới nhưng chưa trả được phiên cũ về như lúc mở: '+e),400);return false}}
 /* chỉ ghi khi bật Tự động lưu; trả về false nếu ghi lỗi */
-async function flushLocal(){const c=jp('lcur');if(!c||!autoOn())return true;const g=sig(),rec=sesRec(c.id,c.name);return sesQ(async()=>{try{const o=await dbq('readonly',x=>x.get(c.id)),n=jp('lcur');if(!o||!n||n.id!=c.id)return true;rec.base=o.base||baseOf(o);await putRec(rec);LS.saved=g;sesSync();return true}catch(e){return false}})}
+async function flushLocal(){const c=jp('lcur');if(!c||!autoOn())return true;const g=sig(),rec=sesRec(c.id,c.name);return sesQ(async()=>{try{const o=await dbq('readonly',x=>x.get(c.id)),n=jp('lcur');if(!n||n.id!=c.id)return true;rec.base=o?(o.base||baseOf(o)):baseOf(rec);await putRec(rec);LS.saved=g;sesSync();return true}catch(e){return false}})}
 function autoLocal(){clearTimeout(ASV);ASV=setTimeout(()=>{if(!ASB)flushLocal()},1500)}
 async function saveLocal(id,name,quiet){const was=jp('lcur');clearTimeout(ASV);id=id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{const g=sig(),rec=sesRec(id,name);rec.base=baseOf(rec);await sesQ(()=>putRec(rec));/* bản mới ghi xong thật rồi mới trả bản cũ về mốc */LS.lcur=JSON.stringify({id,name});delete LS.cur;LS.saved=g;if(was&&was.id!=id)await leaveOld(was.id);if(!quiet)msg('✓ Đã lưu phiên "'+name+'"');draw();return true}catch(e){msg('Không lưu được phiên: '+e);return false}}
 function kqRestore(k){KPL=null;KP=null;KQ=null;document.body.classList.remove('kq','kp');CF={};q1=q2=q3='';chk.clear();
