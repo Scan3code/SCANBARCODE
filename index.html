@@ -462,7 +462,20 @@ function mergeByCode(ns){const P=ns.map(parseCode);if(!P.length||P.some(p=>!p))r
  else{pre=bagMerge(P);if(pre==null)pre=slotMerge(P);if(pre==null)return null}
  return pre+codes+P[0].sufRaw}
 function codeSim(a,b){if(mergeByCode([a,b]))return true;const c=cleanAll([a,b]);return(c[0]!=String(a).normalize('NFC')||c[1]!=String(b).normalize('NFC'))&&!!mergeByCode(c)}
-function mergeNames(ns){let r=mergeByCode(ns);if(r)return r;const c=cleanAll(ns);if(c.some((x,i)=>x!=String(ns[i]).normalize('NFC'))){r=mergeByCode(c);if(r)return r}return mergeNamesOld(ns)}
+function mergeNames(ns){let r=mergeByCode(ns);if(r)return r;const c=cleanAll(ns);if(c.some((x,i)=>x!=String(ns[i]).normalize('NFC'))){r=mergeByCode(c);if(r)return r}return tidyMerge(ns,mergeNamesOld(ns))}
+/* bỏ lặp: tên ghép cũ lặp lại phần đầu (A.../A...) thì viết phần chung 1 lần, chỉ nối phần khác nhau */
+function tidyMerge(ns,r){if(!r)return r;const z=norm(r).replace(/\s+/g,'').split('/');
+ if(!z.some((a,i)=>i&&a.length>=6&&z[i-1].slice(0,6)===a.slice(0,6)))return r;
+ const ALIAS={stg:'stargo'},cut=x=>{const s=String(x||'').normalize('NFC').trim(),a=[],re=/[^\s-]+-?|-/g;let m;while((m=re.exec(s))){let at=m.index;m[0].replace(/(\p{Ll})(?=\p{Lu})/gu,'$1\u0001').split('\u0001').forEach(t=>{const k=norm(t);a.push({s:at,e:at+t.length,k:ALIAS[k]||k});at+=t.length})}return{s,a}};
+ const tryIt=names=>{const W=names.map(cut),min=Math.min(...W.map(w=>w.a.length)),eq=f=>W.every(w=>f(w.a)===f(W[0].a));let p=0,q=0;
+  while(p<min&&eq(a=>a[p].k))p++;while(q<min-p&&eq(a=>a[a.length-1-q].k))q++;if(p<2)return null;
+  const mids=[],seen=new Set();for(const w of W){if(w.a.length-q<=p)return null;const m=w.s.slice(w.a[p].s,w.a[w.a.length-q-1].e),k=norm(m).replace(/\s+/g,'');if(!seen.has(k)){seen.add(k);mids.push(m)}}if(mids.length<2)return null;
+  /* phần chung lấy theo tên viết đầy đủ nhất (không viết tắt) */
+  const score=w=>{const h=w.s.slice(0,w.a[p-1].e);return(h.match(/[À-ỹĐđ]/g)||[]).length*100+h.length};let B=W[0];W.forEach(w=>{if(score(w)>score(B))B=w});
+  const head=B.s.slice(0,B.a[p-1].e),gap=B.s.slice(B.a[p-1].e,B.a[p].s),tail=q?B.s.slice(B.a[B.a.length-q-1].e):'',join=l=>head+gap+l.join(l.some(m=>/\s/.test(m))?'/ ':'/')+tail;
+  let t=join(mids);if(t.length>MAXL())t=join(mids.map(m=>m.replace(/\s+/g,'')));return t};
+ let t=tryIt(ns);if(t==null)t=tryIt(cleanAll(ns));
+ if(t==null)return r;t+=/\s$/.test(r)?' ':'';return t.length<=r.length?t:r}
 function mergeNamesOld(ns){for(const join of[false,true]){const T=ns.map(x=>toks2(x,join)),n=T[0].length;
   if(!n||T.some(t=>t.length!=n||t.some((x,i)=>x.c!=T[0][i].c)))continue;
   const df=[];for(let j=0;j<n;j++)if(T.some(t=>norm(t[j].v)!=norm(T[0][j].v)))df.push(j);if(!df.length)return null;
