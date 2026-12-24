@@ -1336,10 +1336,19 @@ async function localPop(){let L=[];try{L=(await dbq('readonly',x=>x.getAll()))||
  its.push(['📄 <b>Lưu thành…</b><br><small>'+(!c?'Đặt tên cho bảng này':c.cloud?'Tạo bản trên máy, phiên online giữ như lần lưu gần nhất':'Thay đổi vào phiên mới, "'+esc(c.name)+'" trở về như lúc mở')+'</small>',saveAs]);
  its.push([(autoOn()?'🟢':'⚪')+' <b>Tự động lưu: '+(autoOn()?'BẬT':'TẮT')+'</b><br><small>'+(autoOn()?'Thay đổi tự ghi vào phiên đang mở trên máy':'Phiên chỉ đổi khi bạn bấm Lưu (bảng đang làm vẫn được giữ khi tắt app)')+'</small>',async()=>{if(!autoOn()&&isDirty()&&jp('lcur')&&!confirm('Bật tự động lưu sẽ ghi luôn các thay đổi hiện tại vào phiên. Tiếp tục?'))return;LS.autosave=autoOn()?'0':'1';if(autoOn())await flushLocal();sesSync();localPop()}]);
  if(d&&c&&!c.cloud)its.push(['↩ <b>Bỏ thay đổi</b><br><small>Quay về bản đã lưu</small>',revertSes]);
- its.push(['＋ <b>Phiên mới</b><br><small>A3, A4, A6 để trống, dấu kiểm giữ nguyên</small>',newLocal]);
+ its.push(['＋ <b>Phiên mới</b><br><small>Dựa trên bảng hiện tại, hoặc để trống</small>',newLocal]);
  L.forEach(x=>its.push(['📁 <b>'+esc(x.name)+'</b>'+(c&&!c.cloud&&c.id==x.id?' · đang mở':'')+'<br><small>Lưu lúc '+esc(x.when)+' · '+x.n+' mã</small>',()=>localItem(x)]));
  its.push(['☁ Phiên online (Google Sheet, lâu lâu mới dùng)',sessPop]);popItems('Phiên',its)}
-function newLocal(){return guard(async()=>{const n=prompt('Đặt tên phiên mới (phiên đang mở đã tự lưu, A3, A4, A6 của phiên mới để trống):','Phiên '+new Date().toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}));if(!n||!n.trim())return;const nm=n.trim();
+function newLocal(){if(!snapSKU().length)return newBlank();popItems('Tạo phiên mới',[
+ ['📋 <b>Dựa trên bảng hiện tại</b><br><small>Phiên mới có sẵn A3, A4, A6 như đang thấy'+(curSes()?', phiên đang mở giữ nguyên':'')+'</small>',newCopy],
+ ['📄 <b>Phiên trống</b><br><small>A3, A4, A6 để trống, dấu kiểm giữ nguyên</small>',newBlank]])}
+/* phiên mới chép từ bảng đang làm: KHÔNG trả phiên cũ về mốc (khác với Lưu thành) */
+function newCopy(){const go=async()=>{let L=[];try{L=(await dbq('readonly',x=>x.getAll()))||[]}catch(e){return msg('Máy này không cho lưu phiên: '+e)}
+ const c=curSes(),has=n=>L.some(x=>x.name.trim().toLowerCase()==n.toLowerCase()),base=c?c.name.replace(/ \(bản sao( \d+)?\)$/,''):'Phiên '+new Date().toLocaleDateString('vi-VN');let d=c?base+' (bản sao)':base,i=2;while(has(d))d=base+' (bản sao '+(i++)+')';
+ const n=prompt('Đặt tên phiên mới (giữ nguyên nội dung đang có):',d);if(!n||!n.trim())return;const nm=n.trim();if(has(nm))return msg('Đã có phiên tên "'+nm+'", hãy đặt tên khác');
+ const wl=LS.lcur,wc=LS.cur;ASB=1;try{clearTimeout(ASV);delete LS.lcur;delete LS.cur;if(await saveLocal(null,nm,true)){markSaved();msg('Đã tạo phiên "'+nm+'" từ bảng hiện tại')}else{if(wl)LS.lcur=wl;if(wc)LS.cur=wc}}finally{ASB=0}};
+ return curSes()?guard(go):go()}
+function newBlank(){return guard(async()=>{const n=prompt('Đặt tên phiên mới (phiên đang mở đã tự lưu, A3, A4, A6 của phiên mới để trống):','Phiên '+new Date().toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}));if(!n||!n.trim())return;const nm=n.trim();
  ASB=1;try{let L=[];try{L=(await dbq('readonly',x=>x.getAll()))||[]}catch(e){}if(L.some(x=>x.name.trim().toLowerCase()==nm.toLowerCase()))return msg('Đã có phiên tên "'+nm+'", hãy đặt tên khác');
   snap();['A3','A4','A6'].forEach(k=>S[k]=Array.from({length:20},blank));SL=null;CR=null;chk.clear();UN={};UNP={};LS.un='{}';LS.unp='{}';delete LS.cur;delete LS.lcur;await saveLocal(null,nm,true);save();draw();markSaved();msg('Đã tạo phiên mới "'+nm+'" (dấu kiểm vẫn giữ nguyên)')}finally{ASB=0}})}
 var ASV=0,ASB=0;
