@@ -203,6 +203,25 @@ tr.r3.k6 td:nth-child(2){box-shadow:inset 5px 0 0 #7b5ea7}tr.r3.k4 td:nth-child(
 <div id="pv"></div><div id="info"></div><div id="tray"></div><div id="bar"></div><div id="main"></div><div id="fb"></div><div id="sg"></div><div id="eb"><span id="el"></span><div class="f" id="ei" role="textbox" contenteditable="plaintext-only" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="next" data-ph="Chạm ô rồi nhập văn bản tại đây"></div><button id="ok">✓</button><button id="no">✕</button></div><div id="act"></div><div id="fm"></div><div id="ants"></div><div id="wqd"></div><div id="tabs"></div><div class="hd" id="h1"></div><div class="hd" id="h2"></div><div id="pop"></div><div id="toast"></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbzMixo2qTm43242LjvrH6E_ypONCjbRL-qUdmNKznr3CJut25HXcQSvMhFce4T3NSYe/exec';
+/* mọi ô chữ dùng vùng soạn thảo như ô Tên hàng (#ei) để Android không bật dải khóa/thẻ/địa chỉ */
+(()=>{const st=document.createElement('style');st.textContent=":where(.ipx){display:block;box-sizing:border-box;white-space:nowrap;overflow:hidden;outline:none;-webkit-user-select:text;user-select:text;cursor:text;line-height:1.35;min-height:1.35em;text-align:left;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:7px 10px;scrollbar-width:none;-webkit-tap-highlight-color:transparent}.ipx{font-size:16px!important}:where(.ipx).f{flex:1;min-width:70px;font:inherit}:where(.ipx):focus{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}.ipx::-webkit-scrollbar{display:none}.ipx:empty::before{content:attr(placeholder);color:var(--mut);pointer-events:none}.ch .ipx.rn{border:0;box-shadow:none;background:transparent;padding:0;min-height:0}#pop .ipx.vdq{width:100%;margin-bottom:2px;padding:10px 12px;border-radius:11px}.cnp .ipx.f{width:100%;font-weight:700;padding:11px 12px;font-size:18px!important}.ipx.ipm{white-space:pre-wrap;overflow:auto;min-height:7.5em;max-height:40vh}.clw .ipx{min-width:0;width:100%}.clw .ipx:empty::before{content:'\\200b'}.clw div.ipx:empty{padding-right:10px}.clw div.ipx:empty~.ph{display:flex}";
+ (document.head||document.documentElement).appendChild(st);
+ const conv=i=>{const ta=i.tagName=='TEXTAREA',t=(i.getAttribute('type')||'text').toLowerCase();if(!ta&&!/^(text|search|number|tel|email|url)$/.test(t))return;
+  const d=document.createElement('div');for(const a of i.attributes)if(!/^(value|type|rows)$/.test(a.name))d.setAttribute(a.name,a.value);
+  d.classList.add('ipx');if(ta)d.classList.add('ipm');d.setAttribute('contenteditable','plaintext-only');d.setAttribute('role','textbox');d.setAttribute('spellcheck','false');if(t=='number')d.setAttribute('inputmode','numeric');
+  const ml=+i.getAttribute('maxlength')||0,get=()=>ta?d.innerText.replace(/\n$/,''):d.textContent.replace(/[\r\n]+/g,' ');
+  Object.defineProperties(d,{value:{get,set(v){d.textContent=v==null?'':String(v)}},tagName:{get:()=>'INPUT'},placeholder:{get:()=>d.getAttribute('placeholder')||'',set(v){d.setAttribute('placeholder',v)}}});
+  d.value=ta?i.value:(i.getAttribute('value')||'');
+  const range=end=>{const r=document.createRange(),s=getSelection();r.selectNodeContents(d);if(end)r.collapse(false);s.removeAllRanges();s.addRange(r)},f0=d.focus;
+  d.focus=o=>{f0.call(d,o);range(1)};d.select=()=>range(0);
+  let old=d.value;d.addEventListener('focus',()=>{old=d.value});
+  d.addEventListener('blur',()=>{d.scrollLeft=0;if(d.value!==old){old=d.value;d.dispatchEvent(new Event('change',{bubbles:true}))}});
+  d.addEventListener('input',()=>{if(!d.textContent&&d.firstChild)d.innerHTML='';else if(ml&&d.value.length>ml){d.textContent=d.value.slice(0,ml);range(1)}});
+  if(!ta)d.addEventListener('keydown',e=>{if(e.key=='Enter')e.preventDefault()});
+  i.replaceWith(d)};
+ const H=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+ Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:true,get:H.get,set(v){H.set.call(this,v);if(/<(input|textarea)\b/i.test(v))this.querySelectorAll('input,textarea').forEach(conv)}});
+})();
 const $=s=>document.querySelector(s),LS=new Proxy(localStorage,{set(t,k,v){try{t[k]=v}catch(e){}return true}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
@@ -3147,7 +3166,7 @@ setInterval(tick,300);setTimeout(tick,200);
 /* hộp chọn: nút to, rõ; hướng dẫn: thêm khung "Dùng nhanh · 3 bước" ở đầu */
 const pe=Q('#pop');
 if(pe)new MutationObserver(()=>{if(pe.style.display!='block')return;const sh=Q('.sh',pe);if(!sh)return;
- if(sh.querySelector('button[data-j]')&&!sh.querySelector('input,textarea,select'))sh.classList.add('kbx');
+ if(sh.querySelector('button[data-j]')&&!sh.querySelector('input,textarea,select,.ipx'))sh.classList.add('kbx');
  const d=Q('.dkh',sh);if(d&&!d.querySelector('.dkq'))d.insertAdjacentHTML('afterbegin','<div class="dkq"><div class="dkt">Dùng nhanh · 3 bước</div><ol>'
   +'<li><span class="n">1</span><div><b>Chọn mã</b>: bấm vào dòng (hoặc <kbd>↑</kbd><kbd>↓</kbd>), rồi bấm <kbd>Space</kbd> để tick. Kéo chuột ở ô tick bên trái để tick nhiều dòng một lần.</div></li>'
   +'<li><span class="n">2</span><div><b>Đẩy sang bảng</b>: bấm <kbd>Enter</kbd> rồi chọn A3 / A4 / A6 (hoặc bấm luôn <kbd>3</kbd> <kbd>4</kbd> <kbd>6</kbd>). Muốn đặt tên cụm: <kbd>Shift</kbd>+<kbd>Enter</kbd>.</div></li>'
