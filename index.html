@@ -1096,7 +1096,7 @@ function bdBaTen(r,W,yT,gs,PH,PG){const E=12700,san=22.5*gs;
    /* một cụm liền (kem/vang/nau/…) rộng hơn ô: cho xuống dòng sau dấu /, không đổi chữ, không đổi cỡ */
    if(t.split(' ').some(w=>bdTw(w,sz,BD.FC,false)>m[3])){const L=[''];t.split(/(?<=[ \/])/).forEach(w=>{const d=L[L.length-1];if(d&&bdTw((d+w).trimEnd(),sz,BD.FC,false)>m[3]*.98)L.push(w);else L[L.length-1]=d+w});
     const mau=o.s.match(/<a:p>[\s\S]*?<\/a:p>/)[0];o.s=o.s.replace(/<a:p>[\s\S]*<\/a:p>/,()=>L.map(l=>mau.replace(/<a:t>[^<]*<\/a:t>/,()=>'<a:t>'+bdX(l.trim())+'</a:t>')).join(''));o.y-=1.22*(L.length-nl)*sz;o.h=1.22*sz*L.length;nl=L.length}}
-  else if(n=='KM'){const maxw=(tren?W:W/2)-4*gs,ps=s.match(/<a:p>[\s\S]*?<\/a:p>/g),
+  else if(n=='KM'){const maxw=(tren&&!BA.BON?W:W/2)-4*gs,ps=s.match(/<a:p>[\s\S]*?<\/a:p>/g),
     ct=ps.map(q=>[...q.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(a=>a[1]).join('')).join(' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
    const vua=(t2,z)=>bdTw(t2,z,BD.FC,true)*1.025<=maxw;
    /* 1 dòng: 26,5 · 2 dòng: 22,5 · 3 dòng: 21 (cỡ A4, A3 phóng theo tỉ lệ; không bao giờ nhỏ hơn cỡ đang có) */
@@ -1126,19 +1126,21 @@ function bdBaTen(r,W,yT,gs,PH,PG){const E=12700,san=22.5*gs;
  all.forEach(o=>{if(/Gia|Dvt|Sku/.test(o.n))lai(o)});
  const CUM=all.filter(o=>o.n=='GiaNguyen').map(g=>{const gan=(n,q)=>all.filter(o=>o.n==n&&o.tren==g.tren).sort((a,b)=>Math.hypot(a.cx-q.cx,(a.y-q.y)*2)-Math.hypot(b.cx-q.cx,(b.y-q.y)*2))[0];
   const l=gan('GiaLe',g);if(!l)return null;const u=gan('Dvt',l),so=(chu(g)+chu(l)).replace(/\D/g,'').length;
-  const L=g.tren?4.2*gs:trai(g)+rong(g)/2<W/2?4.2*gs:W/2+2*gs,R=g.tren?W-4.2*gs:L<W/2?W/2-2*gs:W-4.2*gs;
+  const L=g.tren&&!BA.BON?4.2*gs:trai(g)+rong(g)/2<W/2?4.2*gs:W/2+2*gs,R=g.tren&&!BA.BON?W-4.2*gs:L<W/2?W/2-2*gs:W-4.2*gs;
   const cu=gan('GiaCu',l),rongCum=Math.max(...[g,l,u].filter(Boolean).map(o=>trai(o)+rong(o)),cu&&so<7?trai(g)+rong(g)+.3*gs+rong(cu)*1.09:0)-trai(g),phong=(R-L)/rongCum,co=so==6?1.08:1;
   const max=(R-L)/(Math.max(...[g,l,u].filter(Boolean).map(o=>trai(o)+rong(o)))-trai(g));
   return{g,so,phong,max,f0:Math.max(1,Math.min(co,phong)),f:so>=6?Math.max(1,Math.min(co*PH,phong)):1}}).filter(Boolean);
  /* hai ô dưới cùng là giá lớn thì cho bằng cỡ nhau (không ô nào nhỏ hơn trước) */
  const D=CUM.filter(c=>!c.g.tren&&c.so>=6);if(D.length==2){const S=Math.min(...D.map(c=>c.g.sz*c.f));D.forEach(c=>c.f=Math.max(c.f0,S/c.g.sz))}
  CUM.forEach(c=>{c.g.F=c.f*PG});
+ /* bảng 4 mã: cả 4 ô cùng cỡ giá */
+ let z4=null;if(BA.BON&&CUM.length==4){z4=[Math.min(...CUM.map(c=>c.g.sz*Math.max(c.max,c.g.F))),Math.min(...CUM.map(c=>c.g.sz*c.g.F))];z4[1]=Math.min(z4[0],z4[1]);if(BA.BANG)CUM.forEach(c=>{c.g.F=BA.BANG/c.g.sz})}
  /* 3 ô cùng cỡ giá: zmax = nâng 2 ô dưới lên bằng ô trên (hết mức bề ngang); zmin = cỡ 2 ô dưới đang có */
  let zmax=0,zmin=0;{const tr=CUM.find(c=>c.g.tren),du=CUM.filter(c=>!c.g.tren);if(tr&&du.length==2){zmax=Math.min(tr.g.sz*tr.g.F,...du.map(c=>c.g.sz*Math.max(c.max,c.g.F)));zmin=Math.min(zmax,...du.map(c=>c.g.sz*c.g.F));if(BA.BANG)CUM.forEach(c=>{c.g.F=BA.BANG/c.g.sz})}}
  all.filter(o=>o.n=='GiaNguyen').forEach(g=>{const gan=(n,q)=>all.filter(o=>o.n==n&&o.tren==g.tren).sort((a,b)=>Math.hypot(a.cx-q.cx,(a.y-q.y)*2)-Math.hypot(b.cx-q.cx,(b.y-q.y)*2))[0];
   const l=gan('GiaLe',g);if(!l)return;const u=gan('Dvt',l),c=gan('GiaCu',l),k=c&&gan('Sku',c);
   const sau=(chu(g)+chu(l)).replace(/\D/g,'').length==6;
-  const L=g.tren?4.2*gs:trai(g)+rong(g)/2<W/2?4.2*gs:W/2+2*gs,R=g.tren?W-4.2*gs:L<W/2?W/2-2*gs:W-4.2*gs;
+  const L=g.tren&&!BA.BON?4.2*gs:trai(g)+rong(g)/2<W/2?4.2*gs:W/2+2*gs,R=g.tren&&!BA.BON?W-4.2*gs:L<W/2?W/2-2*gs:W-4.2*gs;
   const x0=trai(g),x1=Math.max(...[g,l,u].filter(Boolean).map(o=>trai(o)+rong(o)),c&&(chu(g)+chu(l)).replace(/\D/g,'').length<7?trai(g)+rong(g)+.3*gs+rong(c)*1.09/(g.F||1):0);
   const f=g.F||1;
   const cu0=c?c.sz:0;
@@ -1173,7 +1175,7 @@ function bdBaTen(r,W,yT,gs,PH,PG){const E=12700,san=22.5*gs;
  y=top+Math.max(0,Math.min(T[0].A-top,co-dung));
  xep(T,gT);y+=mk+(trenKe-mk)*k;const ym=y;y+=mk+(duoiKe-mk)*k;xep(Bt,gB);
  const out=o=>o.s.replace(/<a:off x="-?\d+" y="-?\d+"\/><a:ext cx="\d+" cy="\d+"/,()=>'<a:off x="'+Math.round(o.x*E)+'" y="'+Math.round((o.y+o.dy)*E)+'"/><a:ext cx="'+Math.round(o.w*E)+'" cy="'+Math.round(o.h*E)+'"');
- return Object.assign({},r,{ym,top:all.filter(o=>o.tren).map(out),bot:all.filter(o=>!o.tren).map(out),thieu:Math.max(0,can-co),du:co-can,zmax,zmin})}
+ return Object.assign({},r,{ym,top:all.filter(o=>o.tren).map(out),bot:all.filter(o=>!o.tren).map(out),thieu:Math.max(0,can-co),du:co-can,zmax:z4?z4[0]:zmax,zmin:z4?z4[1]:zmin})}
 /* chọn mức giá: trước hết tăng thêm cho giá trăm ngàn/triệu (tới 12%) nếu còn chỗ; không đủ chỗ thì giảm cả cụm giá, tối đa 5% */
 function bdBaGia(x,W,yT,gs){let r=null;
  let xong=false;
@@ -1188,12 +1190,133 @@ function bdBaGia(x,W,yT,gs){let r=null;
   if(zmax){for(let Z=zmax;;Z=Math.max(zmin,Z-gs)){r=xep(Z);if(r.thieu<=.3*gs)break;if(Z<=zmin){BA.KHIT=true;r=xep(Z);break}}}
   BA.BANG=0;BA.KHIT=false}
  return r}
-function bdBa(top,bot,W,yT,yB,gs){
+function bdBa(top,bot,W,yT,yB,gs){if(top.concat(bot).some(s=>s.includes('name="Ngay"')))return null; /* ngày riêng từng ô: giữ cách xếp cũ */
+
  const g0=BA.GIA,g1=BA.GIA_IT;let r=null;
  try{for(const k of [1,.92,.85,.78,.72]){BA.GIA=Math.max(1,g0*k);BA.GIA_IT=Math.max(1,g1*k);const x=bdBaXep(top,bot,W,yT,yB,gs);if(x&&bdBaDat(x,W,gs)){r=bdBaGia(x,W,yT,gs);break}}}finally{BA.GIA=g0;BA.GIA_IT=g1}
  /* tên rất dài: cách xếp đầu chưa sạch nhưng bước xếp cuối gỡ được thì vẫn nhận */
  if(!r&&top.concat(bot).filter(s=>s.includes('name="Ten"')).length){try{for(const k of [1,.85,.72]){BA.GIA=Math.max(1,g0*k);BA.GIA_IT=Math.max(1,g1*k);const x=bdBaXep(top,bot,W,yT,yB,gs);if(x){const q=bdBaGia(x,W,yT,gs);if(bdBaDat(q,W,gs)){r=q;break}}}}finally{BA.GIA=g0;BA.GIA_IT=g1}}
  return r /* null = giữ nguyên cách xếp của file hiện tại */}
+/* bảng 4 mã (A3/A4): không điều kiện (đã chốt) và điều kiện 1 dòng. Quy tắc:
+   4 ô cùng cỡ giá KM; đuôi = 1/2 số to; nhãn hiệu cùng 1 cỡ; tên hàng tối thiểu 24 (1 nhãn hiệu), 23 (nhiều nhãn hiệu);
+   giá gạch dưới đơn vị; SKU bên phải gần giá gạch; không đè dải đỏ, không hạ dòng thời gian.
+   Chỉ đổi cỡ đúng phần được yêu cầu, còn lại chỉ xê dịch; muốn đổi cỡ khác phải hỏi. */
+function bdBa4(top,bot,W,yT,yB,gs,ym){if(top.length<1||bot.length<1)return null;
+ try{BA.BON=true;const x=bdBaEp({top,bot,ym:ym==null?yT+(yB-yT)/2:ym},false,yT,gs,W);const q=bdBaGia(x,W,yT,gs);return q?bdBa4A(q,W,yT,gs):null}finally{BA.BON=false;BA.BANG=0;BA.KHIT=false}}
+/* 4 ô KHÔNG điều kiện: xếp lại theo công thức, 4 ô cùng cỡ giá, nhãn hiệu cùng 1 cỡ (cỡ của bảng giá triệu).
+   Giữ nguyên cỡ tên hàng, giá cũ, SKU. Đơn vị đi theo tỉ lệ giá KM. */
+function bdBa4A(r,W,yT,gs,zm){const a=bdBa4B(r,W,yT,gs,zm);
+ /* bảng có điều kiện mà tên dài (phải xuống dòng hoặc không xếp được): cho tên hàng hạ dần, tối thiểu 20, lấy cỡ cho giá KM to nhất */
+ if(zm||!r.top.concat(r.bot).some(s=>s.includes('name="KM"'))||a&&!a.hai)return a;
+ let t=null;for(let z=23.75;z>=20;z-=.25){const b=bdBa4B(r,W,yT,gs,0,z);if(b&&(!t||b.S>t.S+.5))t=b}
+ return t&&(!a||t.S>a.S+2)?t:a}
+function bdBa4B(r,W,yT,gs,zm,zt){const E=12700;
+ /* bề ngang số Impact thật (số 1 hẹp hơn) */
+ const rong=(t,z)=>[...t].reduce((a,c)=>a+(c=='1'?.41:c>='0'&&c<='9'?.545:c=='.'||c==','?.2:.55),0)*z;
+ const doc=s=>({s,n:(s.match(/name="([^"]+)"/)||[0,''])[1],t:[...s.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(a=>a[1]).join('').replace(/&amp;/g,'&'),
+  sz:Math.max(0,...[...s.matchAll(/ sz="(\d+)"/g)].map(a=>a[1]/100)),x:+s.match(/<a:off x="(-?\d+)"/)[1]/E,w:+s.match(/<a:ext cx="(\d+)"/)[1]/E,paras:(s.match(/<a:p>/g)||[]).length});
+ const hang=[r.top.map(doc),r.bot.map(doc)],o=[];
+ hang.forEach((h,i)=>{let c=null;h.forEach(e=>{if(e.n=='Ngay')return;if(!c||e.n=='Ncc'||(e.n=='Ten'&&c.Ten)){c={hang:i,cot:o.filter(q=>q.hang==i).length};o.push(c)}c[e.n]=e})});
+ /* ngày riêng được thêm trước các ô: gán theo cột trái/phải */
+ hang.forEach((h,i)=>h.filter(e=>e.n=='Ngay').forEach(e=>{const c=o.find(c=>c.hang==i&&c.cot==(e.x+e.w/2<W/2?0:1));if(c)c.Ngay=e}));
+ if(o.length!=4||o.some(c=>!c.Ten||!c.GiaNguyen||!c.Dvt))return null;
+ /* có phần nào chưa biết cách xếp thì giữ cách cũ, tránh đè */
+ if(hang.some(h=>h.some(e=>!['Ncc','Ten','KM','Ngay','GiaNguyen','GiaLe','Dvt','GiaCu','Sku'].includes(e.n))))return null;
+ /* điều kiện 1 dòng: 26,5 nếu vừa; không vừa thì TẤT CẢ cùng giảm cho vừa câu dài nhất; dưới 22,5 = điều kiện dài, chưa xử lí ở đây */
+ const coKM=o.some(c=>c.KM);let zk=(zm||(zt?24:26.5))*gs;
+ /* ngày riêng từng ô mà chật quá (hiếm): điều kiện 20, tên hàng 21 (1 dòng) để giá to hơn */
+ const lai=()=>!zm&&coKM&&o.some(c=>c.Ngay)?bdBa4A(r,W,yT,gs,20):null;
+ if(coKM){const t=o.filter(c=>c.KM).map(c=>c.KM.t);while(zk>=22.5*gs&&t.some(q=>bdTw(q,zk,BD.FC,true)>(W/2-8*gs)*.98))zk-=.25*gs;
+  if(zk<Math.min(22.5,zm||22.5)*gs){if(zm)return null;
+   /* điều kiện 2 dòng: 25, thấp nhất 22,5; ngắt cho 2 dòng cân nhau, ưu tiên chừa góc mã SKU */
+   const w=z=>q=>bdTw(q,z,BD.FC,true),cau=o.filter(c=>c.KM).map(c=>({c,t:(c.KM.s.match(/<a:p>[\s\S]*?<\/a:p>/g)||[]).map(p=>[...p.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(a=>a[1]).join('').trim()).filter(x=>x).join(' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/\s+/g,' ')}));
+   const ngat=(t,z,max)=>{if(w(z)(t)<=max)return[t];const a=t.split(' ');let best=null,bd=1e9;for(let i=1;i<a.length;i++){const l=[a.slice(0,i).join(' '),a.slice(i).join(' ')],m=Math.max(w(z)(l[0]),w(z)(l[1]));if(m>max)continue;
+    const t0=a[i-1],t1=a[i],cap=(t0+' '+t1).toLowerCase();let p=m;
+    if(/^(\.\.\.|…|\||\+)/.test(t1))p+=120*gs;else if(/[|;!]$/.test(t0)||/[^.]\.$/.test(t0)||/^\(/.test(t1))p-=90*gs;else if(/^(với|khi|cho|từ|áp|ÁP|VỚI|KHI|CHO|TỪ|tặng|TẶNG|giảm|GIẢM)$/i.test(t1))p-=60*gs;else if(/,$/.test(t0)&&!/^\d/.test(t1))p-=30*gs;
+    if(/^(bạch kim|khách hàng|sản phẩm|thành viên|áp dụng|hóa đơn|hoá đơn|cùng loại|với giá|mua hàng|phiếu quà|quà tặng|tặng kèm)$/.test(cap.replace(/[,:|]/g,'')))p+=120*gs;
+    if(/\d[.,]?$/.test(t0)&&/^(\d|đ|k|K|đồng|%|sản|SẢN)/.test(t1)||/^[+|]$/.test(t0)||/^(thứ|giá|GIÁ|mua|MUA|HĐ|từ|TỪ)$/.test(t0))p+=120*gs;
+    if(p<bd){bd=p;best=l}}return best};
+   let ok=false;let vua=18*gs;cau.forEach(q=>{const r=(W/2-8*gs)*.98/w(18*gs)(q.t);if(r<1&&r>=.965)vua=Math.min(vua,18*gs*r*.999)});for(zk=vua;zk>=vua-.01;zk-=.25*gs){ok=cau.every(q=>{const sw=q.c.Sku?bdTw(q.c.Sku.t,q.c.Sku.sz,BD.FC,false):0,full=(W/2-8*gs)*.98;q.l=w(zk)(q.t)<=full?[q.t]:ngat(q.t,zk,full);return!!q.l});if(ok)break}
+   if(!ok)return null;o.d2=true;cau.forEach(q=>{q.c.KM.l=q.l;q.c.KM.t=q.t})}}
+ const nh=o.some(c=>c.Ncc),b=nh?BD.NCCG*gs*.75*1.08*.95*(o.d2?.84:1):0,half=W/2,trong=half-8*gs,khe=(o.d2?(nh?9:4):(nh?10:4))*gs; /* nhãn hiệu từng ô nhỏ 5%, hàng dưới dời xuống cho khỏi chạm đường kẻ */
+ /* 1 nhãn hiệu chung: tên hàng tối thiểu 24; dòng nào rộng hơn ô thì ngắt sau dấu cách hoặc / (không đổi chữ) */
+ /* bảng 4 ô: nhãn hiệu dài hơn ô thì giảm cỡ (tối đa 15% so với cỡ gốc), còn dài nữa thì cắt ngang cho vừa 1 dòng */
+ o.forEach(c=>{const e=c.Ncc;if(!e)return;const R=[...e.s.matchAll(/<a:r>[\s\S]*?<\/a:r>/g)].map(m=>{const q=m[0];return{t:((q.match(/<a:t>([^<]*)<\/a:t>/)||[0,''])[1]).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'),sz:+(q.match(/ sz="(\d+)"/)||[0,0])[1]/100,b:/ b="1"/.test(q)}});
+  if(R.length<2)return;const dai=(k,v)=>R.reduce((u,r,i)=>u+bdTw(i==R.length-1?v:r.t,r.sz*(b/e.sz)*k,BD.FC,r.b),0),goc=R[R.length-1].t,max=trong*.97;
+  if(dai(1,goc)<=max)return;let v=goc,kn=.947;while(kn>.8951&&dai(kn,v)>max)kn-=.01;while(v.length>1&&dai(kn,v)>max)v=v.slice(0,-1).replace(/[\s\/,&(-]+$/,'');
+  c.kN=kn;let k=0;e.s=e.s.replace(/<a:t>[^<]*<\/a:t>/g,m=>++k==R.length?'<a:t>'+bdX(v)+'</a:t>':m);e.t=e.t.replace(goc,v)});
+ const hd=o.some(c=>c.KM&&c.KM.l&&c.KM.l.length>1),goc=(nh?23:24)*gs,chu=e=>(e.s.match(/<a:p>[\s\S]*?<\/a:p>/g)||[]).reduce((u,q)=>{const t=[...q.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(a=>a[1]).join('').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim();return u+(!u||u.endsWith('/')?'':' ')+t},'');
+ /* bảng 2 dòng: tên nào không bị thiếu chữ thì cùng to lên (tối đa 27) */
+ let zN=goc*(o.d2?(!o.some(c=>c.Ncc)||!o.some(c=>c.KM&&c.KM.l&&c.KM.l.length>1)?.891:.81):1);if(hd){const ng=o.map(c=>chu(c.Ten)).filter(t=>bdTw(t,goc,BD.FC,false)<=trong*.97);for(let z=0;z>goc;z-=.25*gs)if(ng.every(t=>bdTw(t,z,BD.FC,false)<=trong*.97)){zN=z;break}}
+ o.forEach(c=>{const e=c.Ten;let z=zm?21*gs:zt?zt*gs:Math.max(e.sz,(nh?23:24)*gs)*(o.d2?(!o.some(c=>c.Ncc)||!o.some(c=>c.KM&&c.KM.l&&c.KM.l.length>1)?.891:.81):1);const ps=e.s.match(/<a:p>[\s\S]*?<\/a:p>/g),L=[];
+  /* gộp lại cả tên (dòng kết thúc bằng / thì nối liền) rồi mới ngắt */
+  const ten=ps.reduce((u,q)=>{const t=[...q.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(a=>a[1]).join('').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim();return u+(!u||u.endsWith('/')?'':' ')+t},'');
+  if(hd&&bdTw(ten,goc,BD.FC,false)<=trong*.97)z=zN;
+  if(!zm){/* tên dài: giảm cỡ vừa đủ (thấp nhất 20), còn dài nữa mới cắt cho vừa 1 dòng */const zmin=20*(o.d2?(!o.some(c=>c.Ncc)||!o.some(c=>c.KM&&c.KM.l&&c.KM.l.length>1)?.891:.81):1)*gs;while(z>zmin+.01&&bdTw(ten,z,BD.FC,false)>trong*.97)z=Math.max(zmin,z-.25*gs);let q=ten;while(q.length>1&&bdTw(q,z,BD.FC,false)>trong*.97)q=q.slice(0,-1).replace(/[\s\/(,-]+$/,'');L.push(q)}else if(bdTw(ten,z,BD.FC,false)<=(zt?half-2*gs:trong*.97))L.push(ten);else{let d='';ten.split(/(?<=[ \/])/).forEach(w=>{if(d&&bdTw((d+w).trimEnd(),z,BD.FC,false)>trong*.97){L.push(d.trim());d=w}else d+=w});L.push(d.trim())}
+  e.s=e.s.replace(/<a:p>[\s\S]*<\/a:p>/,()=>L.map(l=>ps[0].replace(/<a:t>[^<]*<\/a:t>/,()=>'<a:t>'+bdX(l)+'</a:t>')).join('')).replace(/ sz="\d+"/g,' sz="'+Math.round(z*100)+'"');c.nang=nh&&z>e.sz+.01;e.sz=z;e.paras=L.length;e.t=L.join(' ')});
+ /* ngày riêng từng ô: giữ cỡ, dòng nào rộng hơn ô thì xuống dòng */
+ o.forEach(c=>{const e=c.Ngay;if(!e)return;c.ng=bdWrap(e.t,e.sz,BD.FC,false,trong*.97).lines});
+ o.forEach(c=>{c.u=c.Dvt.sz/c.GiaNguyen.sz;c.nl=c.Ten.paras;
+  c.cu=c.GiaCu?(coKM?(o.d2?24*gs:Math.max(c.GiaCu.sz,28*gs)):c.GiaCu.sz):0; /* bảng có điều kiện: giá gạch 28 */
+  c.cuW=c.GiaCu?bdTw(c.GiaCu.t,c.cu,BD.FC,true):0});
+ const ngang=(c,S)=>{/* bề ngang cụm giá */const t=c.GiaLe?rong(c.GiaLe.t,S/2):0,u=bdTw(c.Dvt.t,c.u*S,BD.FC,true),cot=Math.max(t,u);return Math.max(rong(c.GiaNguyen.t,S)+.03*S+cot,c.cuW)};
+ /* chiều cao 1 ô, tính từ đỉnh chữ */
+ const cotW=(c,S)=>Math.max(c.GiaLe?rong(c.GiaLe.t,S/2):0,bdTw(c.Dvt.t,c.u*S,BD.FC,true));
+ /* cái gì ảnh hưởng chiều cao thì lấy chung cho cả hàng, để 2 ô trái phải luôn thẳng nhau */
+ const hop=(S,i)=>{const h=o.filter(c=>c.hang==i),f={kmn:Math.max(1,...h.map(c=>c.KM&&c.KM.l?c.KM.l.length:1)),nl:Math.max(...h.map(c=>c.nl)),km:h.some(c=>c.KM),ng:Math.max(0,...h.map(c=>c.ng?c.ng.length:0)),zn:Math.max(0,...h.map(c=>c.Ngay?c.Ngay.sz:0)),
+   n:Math.max(...h.map(c=>c.Ten.sz)),thap:false,cu:Math.max(...h.map(c=>c.cu)),u:Math.max(...h.map(c=>c.u)),ke:true,lech:[]};
+  h.forEach(c=>{let cot=cotW(c,S);
+   /* bảng có điều kiện: giá gạch rộng hơn cột đuôi thì chìa sang phải (không phải hạ xuống, giá KM không bị nhỏ đi) */
+   c.ra=coKM&&c.cuW>cot&&rong(c.GiaNguyen.t,S)+.03*S+c.cuW<=trong-4*gs;if(c.ra)cot=c.cuW;else if(c.cuW>cot)f.thap=true;
+   const tong=rong(c.GiaNguyen.t,S)+.03*S+cot,phai=c.cuW>=cot?tong/2:tong/2-cot/2+c.cuW/2,sw=c.Sku?bdTw(c.Sku.t,c.Sku.sz,BD.FC,false):0,
+    can=Math.max(0,phai+3*gs+sw-(half/2-gs)),ke=can<=(trong-tong)/2+3*gs;/* thiếu chỗ cho SKU bên phải giá cũ: nhích cụm giá sang trái trong phần lề còn dư */
+   c.ke=ke;c.lech=ke?can:0;c.sw=sw;c.cham=!!(c.Sku&&c.GiaCu)&&phai+4*gs>half/2-6*gs-sw;if(!ke)f.ke=false});
+  /* SKU cả hàng đặt cùng một kiểu (bên phải hoặc dưới giá gạch). Đặt dưới chỉ tốn chiều cao khi vướng câu điều kiện hoặc hàng không có điều kiện */
+  f.ben=f.ke;
+  if(!f.ben){h.forEach(c=>c.lech=0);f.ke=f.km&&h.every(c=>!c.KM||bdTw(c.KM.t,zk,BD.FC,true)/2+c.sw+3*gs<=half/2-gs)}
+  if(coKM){h.forEach(c=>c.lech=0);f.ben=f.ke=true;f.cham=h.some(c=>c.cham);
+   /* câu quá rộng chạm chỗ mã SKU thì chừa thêm 1 dòng nhỏ ở đáy ô */
+   f.rongKM=h.some(c=>c.KM&&bdTw(c.KM.l?c.KM.l[c.KM.l.length-1]:c.KM.t,zk,BD.FC,true)/2+c.sw+8*gs>half/2)}
+  return f};
+ /* chiều cao 1 hàng, tính từ đỉnh chữ */
+ const doc1=(S,f)=>{const n=f.n,y={};let p=0;if(nh){y.ncc=.68*b;p=y.ncc+.17*b}y.ten=p+.82*n+(nh&&o.d2?gs:0);y.top=y.ten+1.22*n*(f.nl-1)+.24*n+(o.d2?3:1)*gs+(zt&&f.nl>1?3.5*gs:0);y.so=y.top+.79*S;y.le=y.top+.395*S;
+  y.dvt=y.le+.032*S+.952*f.u*S;y.cu=y.dvt+f.cu*1;
+  if(f.thap)y.cu=Math.max(y.cu,y.so+.76*f.cu+gs); /* giá cũ rộng hơn cột đuôi: nằm hẳn dưới chân số */
+  y.day=Math.max(y.so,y.cu+(coKM?(f.km||!f.cham?3:10):f.ke?3:11)*gs);
+  if(o.d2&&!f.cu)y.day=Math.max(y.day,y.so+5.5*gs);
+  if(f.km){y.km=y.day+(o.d2?.86:.93)*zk;y.day=y.km+(.22+1.2*(f.kmn-1))*zk}
+  if(f.rongKM)y.day+=7*gs;
+  if(f.ng){y.ng=y.day+.93*f.zn;y.day=y.ng+1.22*f.zn*(f.ng-1)+.22*f.zn}return y};
+ const coNgay=o.some(c=>c.Ngay);
+ /* không có ngày chung thì hàng dưới được dùng cả chỗ của dòng ngày cũ */
+ const T=nh?125*gs:yT-6*gs,D=(BD.YN+(coNgay?18:coKM?(o.d2?2.5:4):o.some(c=>c.nang&&c.nl>1)?3:1))*gs,nua=(D-T-khe)/2;
+ const cao=(S,i)=>doc1(S,hop(S,i)).day;
+ let S=190*gs;
+ while(S>60*gs&&(o.some(c=>ngang(c,S)>trong)||cao(S,0)+cao(S,1)>2*nua))S-=.25*gs;
+ /* có điều kiện mà giá phải xuống dưới 85 (tên quá dài nhiều dòng): giữ cách xếp cũ */
+ if(coKM&&S<(o.d2?60:85)*gs||cao(S,0)+cao(S,1)>2*nua)return lai();
+ /* 2 hàng cao bằng nhau nếu không phải thu giá; ô tên dài quá thì đường chia ngang mới dời */
+ const a0=cao(S,0),a1=cao(S,1),du=Math.max(0,2*nua-a0-a1)/2,h=Math.max(a0,a1)<=nua?[nua,nua]:[a0+du,a1+du];
+ const set=(e,x,y,w,al,k)=>{let s=e.s;if(k)s=s.replace(/ sz="(\d+)"/g,(a,v)=>' sz="'+Math.round(v*k)+'"');
+  s=s.replace(/<a:off x="-?\d+" y="-?\d+"/,'<a:off x="'+Math.round(x*E)+'" y="'+Math.round(y*E)+'"').replace(/<a:ext cx="\d+" cy="\d+"/,'<a:ext cx="'+Math.round(w*E)+'" cy="'+Math.round(1.22*e.sz*(k||1)*(e.paras||1)*E)+'"');
+  if(al)s=s.replace(/algn="\w+"/g,'algn="'+al+'"');e.moi=s};
+ o.forEach(c=>{const f=hop(S,c.hang),y=doc1(S,f),y0=T+(c.hang?h[0]+khe:0)+Math.max(0,(h[c.hang]-y.day)/2),cx0=W/4+c.cot*half,cx=cx0-c.lech,
+   le=c.GiaLe,u=c.u*S,cot=Math.max(le?rong(le.t,S/2):0,bdTw(c.Dvt.t,u,BD.FC,true)),num=rong(c.GiaNguyen.t,S),tong=num+.03*S+(c.ra?c.cuW:cot),x0=cx-tong/2,join=x0+num,lx=join+.03*S,cc=lx+cot/2;
+  if(c.Ncc)set(c.Ncc,cx0-half/2+gs,y0+y.ncc-.952*b*(c.kN||1),half-2*gs,'ctr',b*(c.kN||1)/c.Ncc.sz);
+  if(c.KM){const e=c.KM,q=e.s.match(/<a:p>[\s\S]*?<\/a:p>/)[0];e.s=e.s.replace(/<a:p>[\s\S]*<\/a:p>/,()=>(e.l||[e.t]).map(l=>q.replace(/<a:t>[^<]*<\/a:t>/,()=>'<a:t>'+bdX(l)+'</a:t>')).join('')).replace(/ sz="\d+"/g,' sz="'+Math.round(zk*100)+'"');e.sz=zk;e.paras=(e.l||[e.t]).length;
+   set(e,cx0-half/2+4*gs,y0+y.km-.952*zk,half-8*gs,'ctr')}
+  if(c.Ngay){const e=c.Ngay,q=e.s.match(/<a:p>[\s\S]*?<\/a:p>/)[0];e.s=e.s.replace(/<a:p>[\s\S]*<\/a:p>/,()=>c.ng.map(l=>q.replace(/<a:t>[^<]*<\/a:t>/,()=>'<a:t>'+bdX(l)+'</a:t>')).join(''));e.paras=c.ng.length;
+   set(e,cx0-half/2+4*gs,y0+y.ng-.952*e.sz,half-8*gs,'ctr')}
+  set(c.Ten,c.Ten.x,y0+y.ten-.952*c.Ten.sz,c.Ten.w);
+  const wn=c.GiaNguyen.w*S/c.GiaNguyen.sz;set(c.GiaNguyen,join-wn,y0+y.so-1.009*S,wn,'r',S/c.GiaNguyen.sz);
+  if(le)set(le,lx,y0+y.le-1.009*S/2,bdTw(le.t,S/2,BD.FG)*1.15,'l',S/2/le.sz);
+  const wu=Math.max(cot*1.3,120*gs);set(c.Dvt,cc-wu/2,y0+y.dvt-.952*f.u*S,wu,'ctr',u/c.Dvt.sz);
+  if(c.GiaCu){const w=c.cuW*1.2,phai=c.ra?lx+c.cuW:c.cuW>cot?join+.03*S+cot:cc+c.cuW/2;set(c.GiaCu,phai-c.cuW-(w-c.cuW)/2,y0+y.cu-.952*c.cu,w,'ctr',c.cu/c.GiaCu.sz);
+   if(c.Sku){const sw=bdTw(c.Sku.t,c.Sku.sz,BD.FC,false),mep=cx0+half/2-gs,ke=f.ben;
+    if(!coKM)set(c.Sku,ke?phai+3*gs:mep-sw,y0+y.cu+(ke?3:11.2)*gs-.952*c.Sku.sz,sw*1.1,'l')}}
+  if((coKM||!c.GiaCu)&&c.Sku){const sw=bdTw(c.Sku.t,c.Sku.sz,BD.FC,false),day=c.hang?D:T+h[0];
+   set(c.Sku,cx0+half/2-6*gs-sw,day-gs-.952*c.Sku.sz,sw*1.05,'l')}});
+ const ra=h=>h.map(e=>e.moi||e.s);return{d2:!!o.d2,top:ra(hang[0]),bot:ra(hang[1]),ym:T+h[0]+2*gs,len:0,S,hai:o.some(c=>c.nl>1)}}
 function bdBaXep(top,bot,W,yT,yB,gs){
  BA.DUOI=0;const R=bdBaChon(top,bot,W,yT,yB,gs);if(!R)return R;
  /* đuôi 1/2: chỉ nhận khi số giá, nhãn hiệu, điều kiện không nhỏ đi */
@@ -1380,7 +1503,7 @@ function bdBa0(top,bot,W,yT,yB,gs,cap,sr,KM2,PMIN,F1){const E=12700,G=4.5*gs,NT=
   const ok=cand.find(([x,y])=>x>=c.x+2&&x+w<=c.x+c.w-3*gs&&y>=(i?ym+2*gs:y0)&&(i?y+.8*h<=488.5*gs:y+.88*sz+1.8*gs<=Math.max(ym,ymMax))&&!boxes.some(b=>x<b[2]-2*gs&&x+w>b[0]+2*gs&&y<b[3]-1.5*gs&&y+h>b[1]+1.5*gs))||(kt=true,(BA.LOG=BA.LOG||[]).push([sr,i,!!u,cand.map(([x,y])=>[x+w>c.x+c.w-3*gs?'phai':'',(i?y+.8*h>488.5*gs:y+.88*sz+1.8*gs>Math.max(ym,ymMax))?'day':'',boxes.map((b,j)=>x<b[2]-2*gs&&x+w>b[0]+2*gs&&y<b[3]-1.5*gs&&y+h>b[1]+1.5*gs?c.e.filter(e=>e!==s)[j]&&c.e.filter(e=>e!==s)[j].n:'').filter(Boolean).join('+')].join(' '))[0]]),cand[0]);
   s.x=ok[0];s.y=ok[1]-.12*sz;s.w=w+2;s.h=1.22*sz;if(!i&&!kt)ym=Math.max(ym,s.y+sz+1.8*gs)});
  const out=a=>a.map(wr);const all=[...T,...B];all.forEach(wr);return{top:T.map(e=>e.s),bot:B.map(e=>e.s),ym,so:(cells[0].num?cells[0].P:0),uu:cells.map(c=>c.dvt?c.dvt.sz[0]:0),cc:cells.map(c=>c.cu?c.cu.sz[0]:0),okm,kmc:cells.map(c=>c.km?c.km.sz[0]:0),br:cells.map(c=>c.ncc?c.ncc.sz[1]:0),p:best.p,q:best.q,dinh:Math.min(999,...cells.filter(c=>c.ncc).map(c=>c.ncc.y+.17*c.ncc.sz[1])),n1:cells.filter(c=>c.km&&c.km.np==1&&!c.km.the).length,mot:cells.some(c=>c.km&&c.km.np==1&&!c.km.the&&c.km.sz[0]>=BA.KM*gs-.2),km1:cells.reduce((s,c)=>s+(c.km&&c.km.np==1&&!c.km.the?c.km.sz[0]:0),0),km2:Math.min(99,...cells.filter(c=>c.km&&(c.km.np==2||c.km.the)).map(c=>c.km.sz[0])),two:cells.some(c=>c.km&&(c.km.np==2||c.km.the)),km:Math.min(1,...cells.filter(c=>c.km).map(c=>c.km.sz[0]/(BA.KM*gs))),kt}}
-function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=(H<600?124:BD.YT)*gs;const yB=BD.YB*gs,sh=[];let cn=m>1&&items[i0].ncc!='',cd=true;
+function bdSlide(S,W,H,items,i0,m,kind){items=items.map(x=>x&&x.ncc?{...x,ncc:x.ncc.replace(/\s*\/\s*/g,'/')}:x);const gs=H/540;let yT=(H<600?124:BD.YT)*gs;const yB=BD.YB*gs,sh=[];let cn=m>1&&items[i0].ncc!='',cd=true;
  for(let k=i0+1;k<i0+m;k++){if(items[k].ncc.toLowerCase()!=items[i0].ncc.toLowerCase())cn=false;if(items[k].ngay!=items[i0].ngay)cd=false}
  if(cn){const a=BD.NCC*gs,b=BD.NCCG*gs,h=1.22*b;sh.push(bdTb(S,'NccChung',0,yT,W,h,[bdPara([{t:'Nhãn hiệu: ',sz:a,b:1,u:1},{t:items[i0].ncc,sz:b,b:1,c:BD.DO}],2)],true));yT+=h+4*gs}
  const groups=m<=2?[[1,m]]:m==3?[[1,1],[2,3]]:[[1,2],[3,m]];
@@ -1394,7 +1517,7 @@ function bdSlide(S,W,H,items,i0,m,kind){const gs=H/540;let yT=(H<600?124:BD.YT)*
  let ym=null,fc=probe(GR0(null));
  if(m>=3){const mid=yT+(yB-yT)/2;let lo=-(yB-yT)*.14,hi=(yB-yT)*.14;for(let q=0;q<8;q++){const d=(lo+hi)/2,f=probe(GR0(mid+d));if(f.cS>fc.cS*1.002||(f.cS>=fc.cS*.998&&f.st>fc.st+.01)){fc=f;ym=mid+d}if(f.a[0]<f.a[1])lo=d;else hi=d}}
  let G3=GR0(ym).map(g=>bdGroup(S,g.rs,g.its,kind,Object.assign({},op,{B:g.B,force:fc})));
- if(m==3){let r=null;try{r=bdBa(G3[0],G3[1],W,yT,yB,gs)}catch(e){console.warn(e);BA.BANG=0;BA.KHIT=false}if(r){G3=[r.top,r.bot];ym=r.ym;
+ if(m==3||m==4){let r=null;try{r=m==3?bdBa(G3[0],G3[1],W,yT,yB,gs):bdBa4(G3[0],G3[1],W,yT,yB,gs,ym)}catch(e){console.warn(e);BA.BANG=0;BA.KHIT=false}if(m==4&&cn&&r&&r.d2){const r2=bdBa4(G3[0],G3[1],W,yT-.122*BD.NCCG*gs,yB,gs,ym);if(r2&&r2.d2){r=r2;for(let i=0;i<sh.length;i++)if(sh[i].includes('name="NccChung"'))sh[i]=sh[i].replace(/ sz="(\d+)"/g,(a,v)=>' sz="'+Math.round(v*.9)+'"').replace(/(<a:ext cx="\d+" cy=")(\d+)/,(a,b,v)=>b+Math.round(v*.9))}}if(r){G3=[r.top,r.bot];ym=r.ym;
   /* dòng nhãn hiệu chung nhích lên theo, tối đa 7 pt để không chạm dải đỏ */
   if(r.len)for(let i=0;i<sh.length;i++)if(sh[i].includes('name="NccChung"'))sh[i]=sh[i].replace(/(<a:off x="-?\d+" y=")(\d+)/,(a,b,y)=>b+(y-bdE(gs>1.2?0:Math.min(r.len,7*gs))))}}
  G3.forEach(a=>a.forEach(x=>sh.push(x)));
